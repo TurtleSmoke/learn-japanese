@@ -10,9 +10,11 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - **Hosting:** GitHub Pages, branch `main`, folder `/docs`. A push to `main` updates the live site.
 - **Domain:** `turtlesmoke.dev` belongs to the `turtlesmoke.github.io` repo. This project gets its path automatically, so it needs no `CNAME` file or DNS change.
 - **Language:** the app shows English and Japanese only. No French.
-- **Cards:** English prompt, then the word and romaji. Kanji and kana have the same size, in columns: each kanji sits above its own kana. Kanji that share one reading (今日, きょう) stay in one column. Below, each kanji's own meaning: "今 now + 日 day = today". Listen appears only after the answer, so it doesn't give it away.
+- **Cards:** English prompt, then the word and romaji. Kanji and kana have the same size, in columns: each kanji sits above its own kana. Kanji that share one reading (今日, きょう) stay in one column. Below, one line per kanji with its own meaning (日 = sun, 本 = origin), then the whole word (日本 = Japan).
+- **Kanji colors:** each kanji has one color, shared by the kanji, its kana and its meaning. Don't use those colors for anything else on the card. The owner's goal is to understand what each kanji means; an uncolored one-line version was unclear.
+- Listen appears only after the answer, so it doesn't give it away.
 - **Interaction:** tap the card to show the answer, tap again for the next word. No separate button press needed.
-- **Look:** indigo wave pattern (seigaiha), white card, red listen button. The owner found the earlier plain version ugly.
+- **Look:** indigo wave pattern (seigaiha), white card, indigo listen button. The owner found the earlier plain version ugly.
 - **Audio:** browser `speechSynthesis` with `ja-JP`, reading the kana. Pre-generated files only if the voice proves too poor.
 - **Scheduling:** Leitner boxes first. SM-2 or FSRS only if Leitner feels too coarse.
 - **Progress:** stored in the browser for now. Phone and desktop don't sync.

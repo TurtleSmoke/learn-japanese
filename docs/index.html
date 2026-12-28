@@ -14,7 +14,11 @@
       --card: light-dark(#ffffff, #202a4a);
       --text: light-dark(#18213f, #f0f2fa);
       --muted: light-dark(#5b6480, #a9b3d1);
-      --red: #c93a2b;
+      --button: light-dark(#2c4183, #4d66b8);
+      /* One color per kanji: the kanji, its kana and its meaning all share it. */
+      --k0: light-dark(#c4321f, #ff9482);
+      --k1: light-dark(#1b62c4, #82b8ff);
+      --k2: light-dark(#1a7846, #74d6a0);
     }
     * { box-sizing: border-box; }
     html { background: #2c4183; }
@@ -50,27 +54,33 @@
     #front { pointer-events: none; }
     #back { transform: rotateY(180deg); }
     #prompt { font-size: 2.1rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
-    #hint, #romaji, #meaning { color: var(--muted); }
-    /* One column per part: kanji above, its kana below, same size. The line spans what is read together. */
+    #hint, #romaji { color: var(--muted); }
+    /* One column per part: kanji above, its kana below, same size. */
     #word {
       display: flex; justify-content: center; gap: .12em;
       font: 600 clamp(1.2rem, calc(min(66vw, 320px) / var(--n, 1)), var(--max))/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif;
       --max: 4.75rem;
     }
     .part { display: flex; flex-direction: column; white-space: nowrap; }
-    .part.has-kanji span + span { border-top: 2px solid var(--red); }
+    .kana { display: block; }
+    /* Several kanji sharing one reading: a line joins them, the kana keeps the text color. */
+    .joint .kana { border-top: 2px solid var(--muted); }
+    .k0 { color: var(--k0); } .k1 { color: var(--k1); } .k2 { color: var(--k2); }
     #romaji { font-size: 1.1rem; }
-    #meaning { margin-top: 8px; font-size: 1.1rem; text-wrap: balance; }
-    #meaning span { white-space: nowrap; }
-    #meaning b { color: var(--text); }
-    #speak { width: 72px; height: 72px; margin-top: 20px; padding: 0; border: 0; border-radius: 50%; background: var(--red); color: #fff; cursor: pointer; }
+    #kanji { display: grid; grid-template-columns: auto auto auto; gap: 2px 10px; align-items: baseline; margin: 10px 0 0; font-size: 1.2rem; font-weight: 600; text-align: left; }
+    #kanji:empty { display: none; }
+    #kanji div { display: contents; }
+    #kanji b { font-size: 1.6rem; }
+    #total { margin-top: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--muted) 40%, transparent); font-size: 1.3rem; font-weight: 700; text-wrap: balance; }
+    #total span { white-space: nowrap; }
+    #speak { width: 64px; height: 64px; margin-top: 16px; padding: 0; border: 0; border-radius: 50%; background: var(--button); color: #fff; cursor: pointer; }
     #speak svg { display: block; margin: auto; }
     #next { min-height: 48px; padding: 8px 24px; border: 0; background: none; color: #fff; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
     button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; border-radius: 12px; }
     #speak:focus-visible { border-radius: 50%; outline-color: var(--text); }
     #error { margin: 0; }
     #error:empty { display: none; }
-    @media (max-height: 540px) { .face { padding: 12px 16px; gap: 2px; } #word { --max: 3rem; } #speak { width: 52px; height: 52px; margin-top: 8px; } body { gap: 10px; } }
+    @media (max-height: 540px) { #kanji { margin-top: 2px; font-size: 1rem; } #kanji b { font-size: 1.2rem; } #total { margin-top: 2px; padding-top: 4px; font-size: 1.1rem; } .face { padding: 12px 16px; gap: 2px; } #word { --max: 2.6rem; } #speak { width: 52px; height: 52px; margin-top: 8px; } body { gap: 10px; } }
     @media (prefers-reduced-motion: reduce) { #card, #card.enter { transition: none; animation: none; } }
   </style>
 </head>
@@ -91,7 +101,8 @@
       <div class="face" id="back" aria-live="polite">
         <div id="word" lang="ja" role="img"></div>
         <p id="romaji"></p>
-        <p id="meaning"></p>
+        <div id="kanji"></div>
+        <p id="total"></p>
         <button id="speak" aria-label="Listen">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>
         </button>
@@ -116,34 +127,53 @@
       return e;
     }
 
+    const isKanji = c => /\p{Script=Han}/u.test(c);
+    const kanjiOf = w => (w.parts || []).flatMap(p => [...p[0]].filter(isKanji));
+
+    // Text where each kanji has its own color.
+    function colored(text, kanji) {
+      return [...text].map(c => isKanji(c) ? element('span', c, `k${kanji.indexOf(c)}`) : c);
+    }
+
     function renderWord(w) {
       $('word').replaceChildren();
       $('word').ariaLabel = w ? w.kana : '';
       if (!w) return;
       const parts = w.parts || [[w.kana]];
+      const kanji = kanjiOf(w);
       // Width in characters, so long words shrink to fit the card.
       $('word').style.setProperty('--n', parts.reduce((n, p) => n + Math.max(...p.map(t => t.length)) + 0.12, 0));
-      for (const p of parts) {
-        const column = element('div', '', p[1] && p[0] !== p[1] ? 'part has-kanji' : 'part');
-        column.append(...p.map(t => element('span', t)));
+      for (const [written, kana] of parts) {
+        const own = [...written].filter(isKanji);
+        const column = element('div', '', own.length > 1 ? 'part joint' : 'part');
+        const top = element('span', '');
+        top.append(...colored(written, kanji));
+        column.append(top);
+        if (kana) column.append(element('span', kana, own.length === 1 ? `kana k${kanji.indexOf(own[0])}` : 'kana'));
         $('word').append(column);
       }
     }
 
-    // "今 now + 日 day = today", or only the English when there is nothing to break down.
+    // One line per kanji, like "日 = sun", then the whole word: "日本 = Japan".
     function renderMeaning(w) {
-      $('meaning').replaceChildren();
+      $('kanji').replaceChildren();
+      $('total').replaceChildren();
       if (!w) return;
-      Object.entries(w.kanji || {}).forEach(([k, meaning], n) => {
-        const item = element('span', '');
-        const kanji = element('b', k);
-        kanji.lang = 'ja';
-        item.append(kanji, ` ${meaning}`);
-        $('meaning').append(n ? ' + ' : '', item);
-      });
-      // A lone kanji is only part of its word, so "=" would be wrong there.
-      const count = Object.keys(w.kanji || {}).length;
-      $('meaning').append(['', ' · '][count] ?? ' = ', element('b', w.en));
+      const kanji = kanjiOf(w);
+      for (const k of w.kanji ? kanji : []) {
+        const row = element('div', '', `k${kanji.indexOf(k)}`);
+        const b = element('b', k);
+        b.lang = 'ja';
+        row.append(b, element('span', '='), element('span', w.kanji[k]));
+        $('kanji').append(row);
+      }
+      if (w.parts) {
+        const whole = element('span', '');
+        whole.lang = 'ja';
+        whole.append(...colored(w.parts.map(p => p[0]).join(''), kanji));
+        $('total').append(whole, ' = ');
+      }
+      $('total').append(w.en);
     }
 
     function render(reveal) {

@@ -11,6 +11,8 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - **Domain:** `turtlesmoke.dev` belongs to the `turtlesmoke.github.io` repo. This project gets its path automatically, so it needs no `CNAME` file or DNS change.
 - **Language:** the app shows English and Japanese only. No French.
 - **Cards:** English on the front. The back shows each thing once, in columns: the kanji's own meaning, the kanji, its kana, then romaji under each kana (し, shi). Plain kana sit on the kana row only. The word's English comes last. The owner found repeated kanji and separate meaning lists unclear.
+- **When to show kanji:** only if the word is normally written with kanji, or if the kanji help understand it (今日). Otherwise kana only: かわいい and おいしい, whose kanji confuse more than they help.
+- **Kanji switch:** the owner can hide all kanji and study the kana version. On by default, saved in the browser.
 - **Colors:** a kanji, its meaning, its kana and its romaji share one color and one tinted box. Kanji that share one reading (今日, きょう) share the box. Don't use those colors for anything else on the card. The goal is to understand what each kanji means and how each kana sounds.
 - Listen appears only after the answer, so it doesn't give it away.
 - **Interaction:** tap the card to show the answer, tap again for the next word. No separate button press needed.

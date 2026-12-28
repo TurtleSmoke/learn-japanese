@@ -1,5 +1,5 @@
 // romaji: one group per kana, separated by spaces, so each kana can show its own sound. きょ counts as one kana.
-// parts: only for words written with kanji. [kanji, kana] for kanji, a plain string for kana, null for a line break.
+// parts: only for words normally written with kanji, or whose kanji help understand them. [kanji, kana] for kanji, a plain string for kana, null for a line break.
 //   Kanji whose reading can't be split stay together, like 今日 (きょう).
 // kanji: what each kanji means by itself. Required, except when the word is a single kanji.
 // hint: context shown under the English.
@@ -18,8 +18,8 @@ const words = [
   { romaji: 'kyo u', kana: 'きょう', parts: [['今日', 'きょう']], kanji: { 今: 'now', 日: 'day' }, en: 'today' },
   { romaji: 'ko n ni chi wa', kana: 'こんにちは', en: 'hello / good afternoon' },
   { romaji: 'ha ji me ma shi te', kana: 'はじめまして', parts: [['初', 'はじ'], 'めまして'], kanji: { 初: 'first' }, en: 'Nice to meet you', hint: 'formal: first time only' },
-  { romaji: 'ka wa i i', kana: 'かわいい', parts: [['可愛', 'かわい'], 'い'], kanji: { 可: 'can', 愛: 'love' }, en: 'cute / adorable' },
-  { romaji: 'o i shi i', kana: 'おいしい', parts: [['美味', 'おい'], 'しい'], kanji: { 美: 'beautiful', 味: 'taste' }, en: 'delicious / tasty' },
+  { romaji: 'ka wa i i', kana: 'かわいい', en: 'cute / adorable' },
+  { romaji: 'o i shi i', kana: 'おいしい', en: 'delicious / tasty' },
   { romaji: 'ni ho n', kana: 'にほん', parts: [['日', 'に'], ['本', 'ほん']], kanji: { 日: 'sun', 本: 'origin' }, en: 'Japan' },
   { romaji: 'se n se i', kana: 'せんせい', parts: [['先', 'せん'], ['生', 'せい']], kanji: { 先: 'before', 生: 'born' }, en: 'teacher / doctor / master', hint: 'title' },
 ];

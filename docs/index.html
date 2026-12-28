@@ -38,7 +38,10 @@
     header, main { width: 100%; max-width: 420px; }
     header { display: flex; align-items: center; gap: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
     h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    progress { flex: 1; appearance: none; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .25); }
+    header label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+    header input { width: 20px; height: 20px; margin: 0; accent-color: #fff; }
+    header input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    progress { flex: 1; min-width: 0; appearance: none; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .25); }
     progress::-webkit-progress-bar { background: none; }
     progress::-webkit-progress-value { background: #fff; border-radius: 4px; }
     progress::-moz-progress-bar { background: #fff; }
@@ -86,6 +89,7 @@
     <h1>Learn Japanese</h1>
     <progress id="progress" aria-label="Position in the word list"></progress>
     <span id="count"></span>
+    <label><input type="checkbox" role="switch" id="show-kanji"> Kanji</label>
   </header>
 
   <!-- Tapping the card is a shortcut for the #next button, which serves keyboards and screen readers. -->
@@ -109,12 +113,13 @@
   <button id="next"></button>
 
   <!-- Raise the number when words.js changes, or phones may keep the old copy for a while. -->
-  <script src="words.js?v=2"></script>
+  <script src="words.js?v=3"></script>
   <script>
     const $ = id => document.getElementById(id);
     let i = (Number(localStorage.getItem('index')) || 0) % words.length;
     let revealed;
     let revealedAt = 0;
+    $('show-kanji').checked = localStorage.getItem('kanji') !== 'off';
 
     function element(tag, text, className = '') {
       const e = document.createElement(tag);
@@ -129,9 +134,16 @@
       return e;
     }
 
+    // The word in kana only, keeping its line breaks.
+    function kanaParts(parts) {
+      const lines = parts.map(p => p === null ? '\n' : Array.isArray(p) ? p[1] : p).join('').split('\n');
+      return lines.flatMap((line, n) => n ? [null, line] : [line]);
+    }
+
     function renderWord(w) {
       $('word').replaceChildren();
-      $('word').ariaLabel = w ? [w.kana, ...Object.entries(w.kanji || {}).map(k => k.join(': '))].join(', ') : '';
+      const showKanji = $('show-kanji').checked;
+      $('word').ariaLabel = w ? [w.kana, ...Object.entries(showKanji && w.kanji || {}).map(k => k.join(': '))].join(', ') : '';
       if (!w) return;
       const romaji = w.romaji.split(' ');
       let line, width, widest = 0, color = 0;
@@ -141,7 +153,8 @@
         $('word').append(line);
       };
       newLine();
-      for (const part of w.parts || [w.kana]) {
+      const parts = w.parts || [w.kana];
+      for (const part of showKanji ? parts : kanaParts(parts)) {
         if (!part) { newLine(); continue; }
         const [kanji, kana] = Array.isArray(part) ? part : ['', part];
         const column = element('div', '', kanji ? `part kanji k${color++}` : 'part');
@@ -208,8 +221,12 @@
 
     $('stage').onclick = e => e.target.closest('#speak') ? speak() : advance();
     $('next').onclick = advance;
+    $('show-kanji').onchange = e => {
+      localStorage.setItem('kanji', e.target.checked ? 'on' : 'off');
+      render(revealed);
+    };
     document.onkeydown = e => {
-      if (e.key === ' ' && !e.repeat && e.target.tagName !== 'BUTTON') {
+      if (e.key === ' ' && !e.repeat && !e.target.closest('button, label')) {
         e.preventDefault();
         advance();
       }

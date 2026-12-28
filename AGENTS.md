@@ -17,10 +17,11 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - Listen appears only after the answer, so it doesn't give it away.
 - **Interaction:** tap the card to show the answer, tap again for "I knew it" (✓). The ✕ button records a miss.
 - **Sets:** Hiragana, Katakana and Vocabulary. Learning the characters is the first step. Kana cards show the character and ask for its sound; word cards show English and ask for the Japanese.
+- **Turned down by the owner:** undo button, app install and offline use. More words come later.
 - **Little text:** the owner finds counts and explanations useless. No counts and no progress bars. Show answers as ✕ and ✓, and put wording only in `aria-label`.
 - **Look:** indigo wave pattern (seigaiha), white card, indigo listen button. The owner found the earlier plain version ugly.
 - **Japanese font:** Klee One, a textbook style close to handwriting, so the owner learns the right shapes. No decorative or Mincho fonts. It loads from Google Fonts, the only outside request the page makes.
-- **Audio:** browser `speechSynthesis` with `ja-JP`, reading the kana. Pre-generated files only if the voice proves too poor.
+- **Audio:** browser `speechSynthesis` with `ja-JP`, reading the kana. Plays by itself when the answer shows; the header button mutes that. Pre-generated files only if the voice proves too poor.
 - **Scheduling:** six steps with waits of 10 minutes, 4 hours, 1, 2, 4 and 7 days. The owner found 14 days too long. A miss goes back to the start and returns 3 to 6 cards later.
 - **Weighted, endless sessions:** no limit and no "done" screen. Any card can appear at any time; due, low-step and often missed ones appear more. Nothing disappears completely. Knowing a card before it is due doesn't move it up a step. New cards pause while 5 are still being missed or 10 reviews wait.
 - **Where the numbers come from:** short first waits and the 90% unlock follow WaniKani, minutes before days follows Anki, and gaps of a few days for a one-week goal follow Cepeda et al. 2008. The weights are our own, checked with a simulation.

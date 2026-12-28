@@ -38,10 +38,13 @@
         url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='80' height='40'><defs><g id='w' fill='%232c4183' stroke='%233d5398' stroke-width='1.5'><circle r='39'/><circle r='28'/><circle r='17'/><circle r='6'/></g></defs><use xlink:href='%23w' x='0' y='0'/><use xlink:href='%23w' x='80' y='0'/><use xlink:href='%23w' x='40' y='20'/><use xlink:href='%23w' x='0' y='40'/><use xlink:href='%23w' x='80' y='40'/><use xlink:href='%23w' x='40' y='60'/><use xlink:href='%23w' x='0' y='80'/><use xlink:href='%23w' x='80' y='80'/></svg>");
     }
     header, main, #menu, #controls { width: 100%; max-width: 420px; }
-    header { display: flex; justify-content: space-between; align-items: center; gap: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    header { display: flex;  align-items: center; gap: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
     header label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
     header input { width: 20px; height: 20px; margin: 0; accent-color: #fff; }
     header input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    #sound { width: 44px; height: 44px; margin-left: auto; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+    #sound svg { display: block; margin: auto; }
+    #sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
     #level { min-height: 44px; max-width: 45%; padding: 0 8px; border: 2px solid rgb(255 255 255 / .6); border-radius: 12px; background: #2c4183; color: #fff; font: inherit; }
     #level:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
@@ -105,6 +108,9 @@
     <a id="back" href="#" aria-label="Back to menu">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </a>
+    <button id="sound" aria-label="Automatic sound">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
     <select id="level" aria-label="Level"></select>
     <label id="kanji-label"><input type="checkbox" role="switch" id="show-kanji"> Kanji</label>
   </header>
@@ -309,7 +315,9 @@
     function advance(knew) {
       if (!revealed) {
         revealedAt = performance.now();
-        return render(true);
+        render(true);
+        if (localStorage.getItem('sound') !== 'off') speak(true);
+        return;
       }
       // An accidental double tap must not skip the answer.
       if (performance.now() - revealedAt < 350) return;
@@ -325,15 +333,16 @@
       if (opened) $('message').textContent = `Level ${opened} unlocked!`;
     }
 
-    function speak() {
+    // automatic: played on reveal, so problems stay quiet instead of showing on every card.
+    function speak(automatic = false) {
       if (!('speechSynthesis' in window)) {
-        $('message').textContent = 'This browser cannot play speech.';
+        if (!automatic) $('message').textContent = 'This browser cannot play speech.';
         return;
       }
       const speech = new SpeechSynthesisUtterance(card.say || card.kana);
       speech.lang = 'ja-JP';
       speech.onerror = e => {
-        if (e.error !== 'canceled' && e.error !== 'interrupted') $('message').textContent = `Could not play audio (${e.error}).`;
+        if (!automatic && e.error !== 'canceled' && e.error !== 'interrupted') $('message').textContent = `Could not play audio (${e.error}).`;
       };
       speechSynthesis.cancel();
       speechSynthesis.speak(speech);
@@ -342,6 +351,16 @@
     $('stage').onclick = e => e.target.closest('#speak') ? speak() : advance(true);
     $('next').onclick = () => advance(true);
     $('miss').onclick = () => advance(false);
+    function showSound() {
+      $('sound').ariaPressed = String(localStorage.getItem('sound') !== 'off');
+    }
+    showSound();
+    $('sound').onclick = () => {
+      const on = $('sound').ariaPressed !== 'true';
+      localStorage.setItem('sound', on ? 'on' : 'off');
+      if (!on) window.speechSynthesis?.cancel();
+      showSound();
+    };
     $('level').onchange = e => {
       const level = Number(e.target.value);
       // Jumping ahead opens that level, for example on a second device.

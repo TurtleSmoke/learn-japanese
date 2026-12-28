@@ -38,24 +38,18 @@
         url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='80' height='40'><defs><g id='w' fill='%232c4183' stroke='%233d5398' stroke-width='1.5'><circle r='39'/><circle r='28'/><circle r='17'/><circle r='6'/></g></defs><use xlink:href='%23w' x='0' y='0'/><use xlink:href='%23w' x='80' y='0'/><use xlink:href='%23w' x='40' y='20'/><use xlink:href='%23w' x='0' y='40'/><use xlink:href='%23w' x='80' y='40'/><use xlink:href='%23w' x='40' y='60'/><use xlink:href='%23w' x='0' y='80'/><use xlink:href='%23w' x='80' y='80'/></svg>");
     }
     header, main, #menu, #controls { width: 100%; max-width: 420px; }
-    header { display: flex; align-items: center; gap: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
     header label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
     header input { width: 20px; height: 20px; margin: 0; accent-color: #fff; }
     header input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     #level { min-height: 44px; max-width: 45%; padding: 0 8px; border: 2px solid rgb(255 255 255 / .6); border-radius: 12px; background: #2c4183; color: #fff; font: inherit; }
     #level:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-    progress { color: #fff; flex: 1; min-width: 0; appearance: none; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .25); }
-    progress::-webkit-progress-bar { background: none; }
-    progress::-webkit-progress-value { background: currentColor; border-radius: 4px; }
-    progress::-moz-progress-bar { background: currentColor; }
 
     #back { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -8px 0 -12px; color: #fff; }
     #menu { margin: auto; display: flex; flex-direction: column; gap: 14px; }
     #menu a { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border-radius: 22px; background: var(--card); color: var(--text); text-decoration: none; box-shadow: 0 8px 24px rgb(8 12 26 / .3); }
     #menu a > span { width: 2.2em; font: 600 2.6rem/1.2 var(--ja); text-align: center; }
-    #menu strong { display: block; margin-bottom: 10px; font-size: 1.3rem; }
-    #menu a > div { flex: 1; }
-    #menu progress { display: block; width: 100%; background: color-mix(in srgb, var(--muted) 25%, transparent); color: var(--button); }
+    #menu strong { font-size: 1.3rem; }
     #controls { display: flex; gap: 12px; position: relative; z-index: 1; } /* above the card's shadow */
     #controls button { flex: 1; }
     main { flex: 1; display: grid; max-height: 580px; margin: auto; perspective: 1200px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -111,7 +105,6 @@
     <a id="back" href="#" aria-label="Back to menu">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </a>
-    <progress id="progress" aria-label="Cards known"></progress>
     <select id="level" aria-label="Level"></select>
     <label id="kanji-label"><input type="checkbox" role="switch" id="show-kanji"> Kanji</label>
   </header>
@@ -197,15 +190,6 @@
     let pickedLevel = 0; // 0 is the highest open level, so a new level joins as soon as it opens
     let revealedAt = 0;
 
-    function stats(cards) {
-      const progress = loadProgress();
-      const seen = cards.map(c => progress[c.key]).filter(Boolean);
-      return {
-        known: seen.filter(e => e.box > 0).length,
-        total: cards.length,
-      };
-    }
-
     // The address decides the screen (#hiragana), so the phone's back button works.
     function openPage() {
       document.activeElement?.blur(); // focus left on a hidden control would swallow the Space key
@@ -228,14 +212,7 @@
         const sample = element('span', s.sample);
         sample.lang = 'ja';
         sample.ariaHidden = 'true';
-        const { known, total } = stats(s.cards());
-        const bar = element('progress', '');
-        bar.max = total;
-        bar.value = known;
-        bar.ariaLabel = 'Known';
-        const text = element('div', '');
-        text.append(element('strong', s.name), bar);
-        link.append(sample, text);
+        link.append(sample, element('strong', s.name));
         $('menu').append(link);
       }
     }
@@ -311,9 +288,6 @@
       const w = card;
       revealed = reveal;
       $('stage').hidden = $('controls').hidden = false;
-      const { known, total } = stats(set.cards());
-      $('progress').max = total;
-      $('progress').value = known;
       $('message').textContent = '';
       $('card').className = revealed ? 'revealed' : 'enter';
       $('front').ariaHidden = String(revealed);

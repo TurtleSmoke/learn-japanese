@@ -20,7 +20,8 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - **Look:** indigo wave pattern (seigaiha), white card, indigo listen button. The owner found the earlier plain version ugly.
 - **Japanese font:** Klee One, a textbook style close to handwriting, so the owner learns the right shapes. No decorative or Mincho fonts. It loads from Google Fonts, the only outside request the page makes.
 - **Audio:** browser `speechSynthesis` with `ja-JP`, reading the kana. Pre-generated files only if the voice proves too poor.
-- **Scheduling:** Leitner boxes with waits of 1, 2, 5, 7 and 14 days, 10 new cards per day and set. A missed card returns to the start and comes back in the same session. SM-2 or FSRS only if this feels too coarse.
+- **Scheduling:** Leitner boxes with waits of 1, 2, 5, 7 and 14 days, no daily limit. A missed card returns to the start and comes back in the same session. SM-2 or FSRS only if this feels too coarse.
+- **Endless sessions:** the owner wants no limit and no "done" screen. Due cards come first, then new ones, then extra rounds with the weakest first. Knowing a card before its due day doesn't move it up a box; missing it still resets it.
 - **Kana and kanji progress:** a word with kanji has separate progress for its kana and kanji versions.
 - **Progress:** stored in the browser for now. Phone and desktop don't sync.
 - **Sync, later:** Supabase with Google login is the leading candidate, not a final choice. Row-level security must limit data to its owner.

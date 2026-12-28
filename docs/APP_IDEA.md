@@ -36,7 +36,7 @@ A personal Japanese vocabulary trainer that schedules reviews for me.
 ## Status
 
 - Live: https://turtlesmoke.dev/learn-japanese/ (source: `docs/index.html`).
-- Works: menu, hiragana and katakana sets (104 characters each), vocabulary (17 words), Leitner scheduling, listen, kanji on/off switch, light and dark mode.
+- Works: menu, hiragana and katakana sets (104 characters each), vocabulary (17 words), Leitner scheduling with endless sessions, listen, kanji on/off switch, light and dark mode.
 - Next: more words, example sentences.
 - Not built yet: PWA install and offline use, sync.
 

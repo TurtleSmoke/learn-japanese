@@ -150,12 +150,12 @@
     const kanaCard = c => ({ ...c, key: `kana:${c.kana}`, isKana: true });
     // Words with kanji have separate progress for the kanji and the kana version.
     const wordCard = w => ({ ...w, key: `word:${w.kana}${w.parts && $('show-kanji').checked ? ':kanji' : ''}` });
-    // cards() gives the unlocked levels, or only the one picked in the header.
+    // Levels are cumulative: level 2 is level 1 plus new characters.
     const kanaSet = (id, name, list) => ({
       id, name, sample: list[0].kana,
       levels: [1, 2, 3].map(level => list.filter(c => c.level === level).map(kanaCard)),
       cards() {
-        return this.levels.slice(0, unlockedLevel(this)).filter((_, n) => !pickedLevel || pickedLevel === n + 1).flat();
+        return this.levels.slice(0, pickedLevel || unlockedLevel(this)).flat();
       },
     });
     const sets = {
@@ -184,16 +184,13 @@
       return unlock(s) || next.level;
     }
 
-    // "Levels 1+2" mixes the open levels. It only shows once there are two.
     function fillLevels() {
-      const open = unlockedLevel(set);
-      const mix = open > 1 ? [new Option(`Levels ${[1, 2, 3].slice(0, open).join('+')}`, 0)] : [];
-      $('level').replaceChildren(...mix, ...set.levels.map((cards, n) => new Option(`Level ${n + 1} ${cards[0].kana}`, n + 1)));
-      $('level').value = pickedLevel || (open > 1 ? 0 : 1);
+      $('level').replaceChildren(...set.levels.map((cards, n) => new Option(`Level ${n + 1} ${n ? '+' : ''}${cards[0].kana}`, n + 1)));
+      $('level').value = pickedLevel || unlockedLevel(set);
     }
 
     let set, queue, revealed, day;
-    let pickedLevel = 0; // 0 mixes all open levels
+    let pickedLevel = 0; // 0 is the highest open level, so a new level joins as soon as it opens
     let revealedAt = 0;
 
     function cardsToStudy(cards) {
@@ -374,12 +371,10 @@
     $('next').onclick = () => advance(true);
     $('miss').onclick = () => advance(false);
     $('level').onchange = e => {
-      pickedLevel = Number(e.target.value);
-      // Jumping ahead opens that level and the ones before it, for example on a second device.
-      if (pickedLevel > unlockedLevel(set)) {
-        localStorage.setItem(`level:${set.id}`, pickedLevel);
-        fillLevels();
-      }
+      const level = Number(e.target.value);
+      // Jumping ahead opens that level, for example on a second device.
+      if (level > unlockedLevel(set)) localStorage.setItem(`level:${set.id}`, level);
+      pickedLevel = level === unlockedLevel(set) ? 0 : level;
       e.target.blur(); // so the Space key goes back to the card
       startSession();
     };

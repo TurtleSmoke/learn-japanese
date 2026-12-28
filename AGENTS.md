@@ -15,8 +15,9 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - **Kanji switch:** the owner can hide all kanji and study the kana version. On by default, saved in the browser.
 - **Colors:** a kanji, its meaning, its kana and its romaji share one color and one tinted box. Kanji that share one reading (今日, きょう) share the box. Don't use those colors for anything else on the card. The goal is to understand what each kanji means and how each kana sounds.
 - Listen appears only after the answer, so it doesn't give it away.
-- **Interaction:** tap the card to show the answer, tap again for "I knew it". A "Didn't know" button records a miss.
+- **Interaction:** tap the card to show the answer, tap again for "I knew it" (✓). The ✕ button records a miss.
 - **Sets:** Hiragana, Katakana and Vocabulary. Learning the characters is the first step. Kana cards show the character and ask for its sound; word cards show English and ask for the Japanese.
+- **Little text:** the owner finds counts and explanations useless. Show progress as bars, answers as ✕ and ✓, and put wording only in `aria-label`.
 - **Look:** indigo wave pattern (seigaiha), white card, indigo listen button. The owner found the earlier plain version ugly.
 - **Japanese font:** Klee One, a textbook style close to handwriting, so the owner learns the right shapes. No decorative or Mincho fonts. It loads from Google Fonts, the only outside request the page makes.
 - **Audio:** browser `speechSynthesis` with `ja-JP`, reading the kana. Pre-generated files only if the voice proves too poor.

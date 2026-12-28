@@ -44,18 +44,18 @@
     header input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     #level { min-height: 44px; max-width: 45%; padding: 0 8px; border: 2px solid rgb(255 255 255 / .6); border-radius: 12px; background: #2c4183; color: #fff; font: inherit; }
     #level:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-    progress { flex: 1; min-width: 0; appearance: none; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .25); }
+    progress { color: #fff; flex: 1; min-width: 0; appearance: none; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .25); }
     progress::-webkit-progress-bar { background: none; }
-    progress::-webkit-progress-value { background: #fff; border-radius: 4px; }
-    progress::-moz-progress-bar { background: #fff; }
+    progress::-webkit-progress-value { background: currentColor; border-radius: 4px; }
+    progress::-moz-progress-bar { background: currentColor; }
 
     #back { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -8px 0 -12px; color: #fff; }
     #menu { margin: auto; display: flex; flex-direction: column; gap: 14px; }
-    h1 { margin: 0 0 10px; font-size: 1.9rem; text-align: center; }
     #menu a { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border-radius: 22px; background: var(--card); color: var(--text); text-decoration: none; box-shadow: 0 8px 24px rgb(8 12 26 / .3); }
     #menu a > span { width: 2.2em; font: 600 2.6rem/1.2 var(--ja); text-align: center; }
-    #menu strong { display: block; font-size: 1.3rem; }
-    #menu small { display: block; font-size: 1rem; color: var(--muted); }
+    #menu strong { display: block; margin-bottom: 10px; font-size: 1.3rem; }
+    #menu a > div { flex: 1; }
+    #menu progress { display: block; width: 100%; background: color-mix(in srgb, var(--muted) 25%, transparent); color: var(--button); }
     #controls { display: flex; gap: 12px; position: relative; z-index: 1; } /* above the card's shadow */
     #controls button { flex: 1; }
     main { flex: 1; display: grid; max-height: 580px; margin: auto; perspective: 1200px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -91,18 +91,20 @@
     #speak svg { display: block; margin: auto; }
     #next, #miss { min-height: 52px; padding: 12px; border: 2px solid transparent; border-radius: 16px; background: none; color: #fff; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
     #miss { border-color: rgb(255 255 255 / .6); }
+    /* Tapping the card is enough. The button only appears for keyboards. */
+    #next:not(.knew, :focus-visible) { opacity: 0; }
+    #miss, #next.knew { font-size: 1.5rem; line-height: 1; }
     #next.knew { background: #fff; color: #2c4183; }
     button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     #speak:focus-visible { border-radius: 50%; outline-color: var(--text); }
     #message { margin: 0; }
     #message:empty { display: none; }
-    @media (max-height: 540px) { #menu { gap: 8px; } #menu a { padding: 10px 14px; gap: 10px; } #menu a > span { font-size: 2rem; } #menu small { font-size: .9rem; } h1 { font-size: 1.5rem; margin-bottom: 4px; } #total { margin-top: 4px; font-size: 1.2rem; } .part, .kanji { padding-block: 2px; } .line + .line { margin-top: 2px; } .cell small { font-size: .8rem; } .face { padding: 12px 16px; gap: 2px; } #word { --max: 2.6rem; } #speak { width: 52px; height: 52px; margin-top: 8px; } body { gap: 10px; } }
+    @media (max-height: 540px) { #menu { gap: 8px; } #menu a { padding: 10px 14px; gap: 10px; } #menu a > span { font-size: 2rem; } #total { margin-top: 4px; font-size: 1.2rem; } .part, .kanji { padding-block: 2px; } .line + .line { margin-top: 2px; } .cell small { font-size: .8rem; } .face { padding: 12px 16px; gap: 2px; } #word { --max: 2.6rem; } #speak { width: 52px; height: 52px; margin-top: 8px; } body { gap: 10px; } }
     @media (prefers-reduced-motion: reduce) { #card, #card.enter { transition: none; animation: none; } }
   </style>
 </head>
 <body>
   <nav id="menu" aria-label="What to study">
-    <h1>Learn Japanese</h1>
   </nav>
 
   <header id="header">
@@ -110,7 +112,6 @@
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </a>
     <progress id="progress" aria-label="Cards known"></progress>
-    <span id="count"></span>
     <select id="level" aria-label="Level"></select>
     <label id="kanji-label"><input type="checkbox" role="switch" id="show-kanji"> Kanji</label>
   </header>
@@ -134,7 +135,7 @@
 
   <p id="message" role="status"></p>
   <div id="controls">
-    <button id="miss">Didn't know</button>
+    <button id="miss" aria-label="Didn't know">✕</button>
     <button id="next"></button>
   </div>
 
@@ -201,7 +202,6 @@
       const seen = cards.map(c => progress[c.key]).filter(Boolean);
       return {
         known: seen.filter(e => e.box > 0).length,
-        due: seen.filter(e => e.due <= Date.now()).length,
         total: cards.length,
       };
     }
@@ -228,11 +228,13 @@
         const sample = element('span', s.sample);
         sample.lang = 'ja';
         sample.ariaHidden = 'true';
-        const { known, total, due } = stats(s.cards());
+        const { known, total } = stats(s.cards());
+        const bar = element('progress', '');
+        bar.max = total;
+        bar.value = known;
+        bar.ariaLabel = 'Known';
         const text = element('div', '');
-        text.append(element('strong', s.name), element('small', `${known} / ${total} known${due ? `, ${due} to review` : ''}`));
-        const next = nextLevel(s);
-        if (next) text.append(element('small', `Level ${next.level}: ${next.confirmed} / ${next.needed} confirmed`));
+        text.append(element('strong', s.name), bar);
         link.append(sample, text);
         $('menu').append(link);
       }
@@ -310,7 +312,6 @@
       revealed = reveal;
       $('stage').hidden = $('controls').hidden = false;
       const { known, total } = stats(set.cards());
-      $('count').textContent = `${known} / ${total}`;
       $('progress').max = total;
       $('progress').value = known;
       $('message').textContent = '';
@@ -326,7 +327,8 @@
       $('total').textContent = revealed ? w.en || w.romaji : '';
       $('miss').hidden = !revealed;
       $('next').className = revealed ? 'knew' : '';
-      $('next').textContent = revealed ? 'I knew it' : 'Tap to show answer';
+      $('next').textContent = revealed ? '✓' : 'Show answer';
+      $('next').ariaLabel = revealed ? 'I knew it' : 'Show answer';
     }
 
     // Shows the answer, or once it is shown, records it and moves on.
@@ -391,10 +393,6 @@
     };
 
     window.onhashchange = openPage;
-    // Refresh the review counts when coming back to the menu.
-    document.onvisibilitychange = () => {
-      if (!document.hidden && !set) openPage();
-    };
     openPage();
   </script>
 </body>

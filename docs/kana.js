@@ -1,4 +1,4 @@
-// In learning order: basic characters, then dakuten (が), then combinations (きゃ).
+// Blank lines separate the levels: 1 basic, 2 dakuten (が), 3 combinations (きゃ).
 const hiragana = `
 あ a い i う u え e お o
 か ka き ki く ku け ke こ ko
@@ -10,11 +10,13 @@ const hiragana = `
 や ya ゆ yu よ yo
 ら ra り ri る ru れ re ろ ro
 わ wa を o ん n
+
 が ga ぎ gi ぐ gu げ ge ご go
 ざ za じ ji ず zu ぜ ze ぞ zo
 だ da ぢ ji づ zu で de ど do
 ば ba び bi ぶ bu べ be ぼ bo
 ぱ pa ぴ pi ぷ pu ぺ pe ぽ po
+
 きゃ kya きゅ kyu きょ kyo
 しゃ sha しゅ shu しょ sho
 ちゃ cha ちゅ chu ちょ cho
@@ -26,13 +28,13 @@ const hiragana = `
 じゃ ja じゅ ju じょ jo
 びゃ bya びゅ byu びょ byo
 ぴゃ pya ぴゅ pyu ぴょ pyo
-`.trim().split('\n').flatMap(row => row.match(/\S+ \S+/g)).map(pair => {
+`.trim().split('\n\n').flatMap((level, n) => level.match(/\S+ \S+/g).map(pair => {
   const [kana, romaji] = pair.split(' ');
-  return { kana, romaji };
-});
+  return { kana, romaji, level: n + 1 };
+}));
 
 // Katakana sit exactly 0x60 after hiragana in Unicode.
-const katakana = hiragana.map(({ kana, romaji }) => ({
+const katakana = hiragana.map(({ kana, ...rest }) => ({
   kana: [...kana].map(c => String.fromCodePoint(c.codePointAt(0) + 0x60)).join(''),
-  romaji,
+  ...rest,
 }));

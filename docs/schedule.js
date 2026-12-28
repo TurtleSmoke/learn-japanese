@@ -24,3 +24,17 @@ function pickCards(keys, progress, day) {
   const order = new Map(keys.map(k => [k, progress[k].box + Math.random()]));
   return [...keys].sort((a, b) => order.get(a) - order.get(b));
 }
+
+// A card is confirmed in box 2: known, then known again on a later day.
+const countConfirmed = (keys, progress) => keys.filter(k => progress[k]?.box >= 2).length;
+// 90% of a level unlocks the next one, so a few stubborn cards don't block it.
+const neededToUnlock = size => Math.ceil(size * 0.9);
+
+function shuffle(list) {
+  const result = [...list];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}

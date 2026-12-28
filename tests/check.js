@@ -44,11 +44,14 @@ assert.strictEqual(round.at(-1), 'k7');
 assert.strictEqual(dayNumber(new Date(2026, 0, 2, 0, 1)) - dayNumber(new Date(2026, 0, 1, 23, 59)), 1);
 
 for (const set of ['hiragana', 'katakana']) {
-  assert.strictEqual(get(set).length, 104);
+  assert.deepStrictEqual([1, 2, 3].map(n => get(set).filter(c => c.level === n).length), [46, 25, 33]);
   assert.strictEqual(new Set(get(set).map(c => c.kana)).size, 104);
 }
 assert(get('hiragana').every(c => /^\p{Script=Hiragana}+$/u.test(c.kana)));
 assert(get('katakana').every(c => /^\p{Script=Katakana}+$/u.test(c.kana)));
 // Progress is saved under the kana, so two words can't share one.
 assert.strictEqual(new Set(get('words').map(w => w.kana)).size, get('words').length);
+assert.strictEqual(get('countConfirmed')(['a', 'b', 'c'], { a: { box: 1 }, b: { box: 2 } }), 1);
+assert.strictEqual(get('neededToUnlock')(46), 42);
+assert.deepStrictEqual(shuffle(keys).sort(), [...keys].sort());
 console.log('ok');

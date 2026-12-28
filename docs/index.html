@@ -27,6 +27,7 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html { background: #2c4183; }
+    html, body { overflow-x: clip; } /* the card slides in from the right */
     body {
       margin: 0; min-height: 100dvh;
       padding: max(20px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
@@ -41,6 +42,8 @@
     header label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
     header input { width: 20px; height: 20px; margin: 0; accent-color: #fff; }
     header input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    #level { min-height: 44px; max-width: 45%; padding: 0 8px; border: 2px solid rgb(255 255 255 / .6); border-radius: 12px; background: #2c4183; color: #fff; font: inherit; }
+    #level:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     progress { flex: 1; min-width: 0; appearance: none; height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .25); }
     progress::-webkit-progress-bar { background: none; }
     progress::-webkit-progress-value { background: #fff; border-radius: 4px; }
@@ -52,7 +55,7 @@
     #menu a { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border-radius: 22px; background: var(--card); color: var(--text); text-decoration: none; box-shadow: 0 8px 24px rgb(8 12 26 / .3); }
     #menu a > span { width: 2.2em; font: 600 2.6rem/1.2 var(--ja); text-align: center; }
     #menu strong { display: block; font-size: 1.3rem; }
-    #menu small { font-size: 1rem; color: var(--muted); }
+    #menu small { display: block; font-size: 1rem; color: var(--muted); }
     #controls { display: flex; gap: 12px; position: relative; z-index: 1; } /* above the card's shadow */
     #controls button { flex: 1; }
     main { flex: 1; display: grid; max-height: 580px; margin: auto; perspective: 1200px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -91,9 +94,9 @@
     #next.knew { background: #fff; color: #2c4183; }
     button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     #speak:focus-visible { border-radius: 50%; outline-color: var(--text); }
-    #error { margin: 0; }
-    #error:empty { display: none; }
-    @media (max-height: 540px) { #total { margin-top: 4px; font-size: 1.2rem; } .part, .kanji { padding-block: 2px; } .line + .line { margin-top: 2px; } .cell small { font-size: .8rem; } .face { padding: 12px 16px; gap: 2px; } #word { --max: 2.6rem; } #speak { width: 52px; height: 52px; margin-top: 8px; } body { gap: 10px; } }
+    #message { margin: 0; }
+    #message:empty { display: none; }
+    @media (max-height: 540px) { #menu { gap: 8px; } #menu a { padding: 10px 14px; gap: 10px; } #menu a > span { font-size: 2rem; } #menu small { font-size: .9rem; } h1 { font-size: 1.5rem; margin-bottom: 4px; } #total { margin-top: 4px; font-size: 1.2rem; } .part, .kanji { padding-block: 2px; } .line + .line { margin-top: 2px; } .cell small { font-size: .8rem; } .face { padding: 12px 16px; gap: 2px; } #word { --max: 2.6rem; } #speak { width: 52px; height: 52px; margin-top: 8px; } body { gap: 10px; } }
     @media (prefers-reduced-motion: reduce) { #card, #card.enter { transition: none; animation: none; } }
   </style>
 </head>
@@ -108,6 +111,7 @@
     </a>
     <progress id="progress" aria-label="Cards known"></progress>
     <span id="count"></span>
+    <select id="level" aria-label="Level"></select>
     <label id="kanji-label"><input type="checkbox" role="switch" id="show-kanji"> Kanji</label>
   </header>
 
@@ -128,16 +132,16 @@
     </div>
   </main>
 
-  <p id="error" role="status"></p>
+  <p id="message" role="status"></p>
   <div id="controls">
     <button id="miss">Didn't know</button>
     <button id="next"></button>
   </div>
 
   <!-- Raise a file's number when it changes, or phones may keep the old copy for a while. -->
-  <script src="kana.js?v=1"></script>
+  <script src="kana.js?v=2"></script>
   <script src="words.js?v=3"></script>
-  <script src="schedule.js?v=2"></script>
+  <script src="schedule.js?v=3"></script>
   <script>
     const $ = id => document.getElementById(id);
     $('show-kanji').checked = localStorage.getItem('kanji') !== 'off';
@@ -146,18 +150,59 @@
     const kanaCard = c => ({ ...c, key: `kana:${c.kana}`, isKana: true });
     // Words with kanji have separate progress for the kanji and the kana version.
     const wordCard = w => ({ ...w, key: `word:${w.kana}${w.parts && $('show-kanji').checked ? ':kanji' : ''}` });
+    // cards() gives the unlocked levels, or only the one picked in the header.
+    const kanaSet = (id, name, list) => ({
+      id, name, sample: list[0].kana,
+      levels: [1, 2, 3].map(level => list.filter(c => c.level === level).map(kanaCard)),
+      cards() {
+        return this.levels.slice(0, unlockedLevel(this)).filter((_, n) => !pickedLevel || pickedLevel === n + 1).flat();
+      },
+    });
     const sets = {
-      hiragana: { name: 'Hiragana', sample: 'あ', cards: () => hiragana.map(kanaCard) },
-      katakana: { name: 'Katakana', sample: 'ア', cards: () => katakana.map(kanaCard) },
+      hiragana: kanaSet('hiragana', 'Hiragana', hiragana),
+      katakana: kanaSet('katakana', 'Katakana', katakana),
       vocabulary: { name: 'Vocabulary', sample: '日本', cards: () => words.map(wordCard) },
     };
 
     const loadProgress = () => JSON.parse(localStorage.getItem('progress')) || {};
+    // Stored, so missing a card later never locks a level again.
+    const unlockedLevel = s => Number(localStorage.getItem(`level:${s.id}`)) || 1;
+
+    // How far the highest unlocked level is from opening the next one. Null when all are open.
+    function nextLevel(s) {
+      const current = unlockedLevel(s);
+      if (!s.levels || current >= s.levels.length) return null;
+      const keys = s.levels[current - 1].map(c => c.key);
+      return { level: current + 1, confirmed: countConfirmed(keys, loadProgress()), needed: neededToUnlock(keys.length) };
+    }
+
+    // Opens the next level when it is earned, and returns its number.
+    function unlock(s) {
+      const next = nextLevel(s);
+      if (!next || next.confirmed < next.needed) return 0;
+      localStorage.setItem(`level:${s.id}`, next.level);
+      return unlock(s) || next.level;
+    }
+
+    function fillLevels() {
+      const names = s => s.levels.map((cards, n) => new Option(`Level ${n + 1} ${cards[0].kana}`, n + 1));
+      $('level').replaceChildren(new Option('All levels', 0), ...names(set));
+      for (const option of $('level').options) {
+        if (Number(option.value) > unlockedLevel(set)) {
+          option.disabled = true;
+          option.textContent += ' (locked)';
+        }
+      }
+      $('level').value = pickedLevel;
+    }
+
     let set, queue, revealed, day;
+    let pickedLevel = 0; // 0 is all unlocked levels
     let revealedAt = 0;
 
     function cardsToStudy(cards) {
-      const byKey = new Map(cards.map(c => [c.key, c]));
+      // Kana come in random order, so you learn the character and not its place in the row.
+      const byKey = new Map((cards[0].isKana ? shuffle(cards) : cards).map(c => [c.key, c]));
       return pickCards([...byKey.keys()], loadProgress(), dayNumber()).map(k => byKey.get(k));
     }
 
@@ -177,13 +222,16 @@
       day = dayNumber();
       const id = location.hash.slice(1);
       set = Object.hasOwn(sets, id) ? sets[id] : null;
+      pickedLevel = 0;
       window.speechSynthesis?.cancel();
       $('menu').hidden = Boolean(set);
       $('header').hidden = !set;
       $('kanji-label').hidden = id !== 'vocabulary';
+      $('level').hidden = !set?.levels;
+      if (set?.levels) fillLevels();
       if (set) return startSession();
       $('stage').hidden = $('controls').hidden = true;
-      $('error').textContent = '';
+      $('message').textContent = '';
       $('menu').querySelectorAll('a').forEach(a => a.remove());
       for (const [key, s] of Object.entries(sets)) {
         const link = element('a', '');
@@ -194,6 +242,8 @@
         const { known, total, due } = stats(s.cards());
         const text = element('div', '');
         text.append(element('strong', s.name), element('small', `${known} / ${total} known${due ? `, ${due} to review` : ''}`));
+        const next = nextLevel(s);
+        if (next) text.append(element('small', `Level ${next.level}: ${next.confirmed} / ${next.needed} confirmed`));
         link.append(sample, text);
         $('menu').append(link);
       }
@@ -266,7 +316,7 @@
       $('count').textContent = `${known} / ${total}`;
       $('progress').max = total;
       $('progress').value = known;
-      $('error').textContent = '';
+      $('message').textContent = '';
       $('card').className = revealed ? 'revealed' : 'enter';
       $('front').ariaHidden = String(revealed);
       $('back-face').inert = !revealed;
@@ -295,23 +345,30 @@
       const progress = loadProgress();
       progress[card.key] = grade(progress[card.key], knew, dayNumber());
       localStorage.setItem('progress', JSON.stringify(progress));
-      if (!knew) queue.splice(3, 0, card); // comes back after three other cards
+      // Comes back after 3 to 6 other cards, so missed cards don't return as a fixed series.
+      if (!knew) queue.splice(3 + Math.floor(Math.random() * 4), 0, card);
+      const opened = unlock(set);
+      if (opened) {
+        fillLevels();
+        if (!pickedLevel) queue = cardsToStudy(set.cards());
+      }
       if (!queue.length) {
         queue = cardsToStudy(set.cards());
-        if (queue[0].key === card.key) queue.push(queue.shift()); // not the same card twice in a row
       }
+      if (queue.length > 1 && queue[0].key === card.key) queue.push(queue.shift()); // not the same card twice in a row
       render(false);
+      if (opened) $('message').textContent = `Level ${opened} unlocked!`;
     }
 
     function speak() {
       if (!('speechSynthesis' in window)) {
-        $('error').textContent = 'This browser cannot play speech.';
+        $('message').textContent = 'This browser cannot play speech.';
         return;
       }
       const speech = new SpeechSynthesisUtterance(queue[0].say || queue[0].kana);
       speech.lang = 'ja-JP';
       speech.onerror = e => {
-        if (e.error !== 'canceled' && e.error !== 'interrupted') $('error').textContent = `Could not play audio (${e.error}).`;
+        if (e.error !== 'canceled' && e.error !== 'interrupted') $('message').textContent = `Could not play audio (${e.error}).`;
       };
       speechSynthesis.cancel();
       speechSynthesis.speak(speech);
@@ -320,6 +377,11 @@
     $('stage').onclick = e => e.target.closest('#speak') ? speak() : advance(true);
     $('next').onclick = () => advance(true);
     $('miss').onclick = () => advance(false);
+    $('level').onchange = e => {
+      pickedLevel = Number(e.target.value);
+      e.target.blur(); // so the Space key goes back to the card
+      startSession();
+    };
     $('show-kanji').onchange = e => {
       localStorage.setItem('kanji', e.target.checked ? 'on' : 'off');
       const current = queue[0];
@@ -331,7 +393,7 @@
       render(wasRevealed);
     };
     document.onkeydown = e => {
-      if (e.key === ' ' && !e.repeat && !e.target.closest('button, label, a')) {
+      if (e.key === ' ' && !e.repeat && !e.target.closest('button, label, a, select')) {
         e.preventDefault();
         advance(true);
       }

@@ -15,11 +15,13 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - **Kanji switch:** the owner can hide all kanji and study the kana version. On by default, saved in the browser.
 - **Colors:** a kanji, its meaning, its kana and its romaji share one color and one tinted box. Kanji that share one reading (今日, きょう) share the box. Don't use those colors for anything else on the card. The goal is to understand what each kanji means and how each kana sounds.
 - Listen appears only after the answer, so it doesn't give it away.
-- **Interaction:** tap the card to show the answer, tap again for the next word. No separate button press needed.
+- **Interaction:** tap the card to show the answer, tap again for "I knew it". A "Didn't know" button records a miss.
+- **Sets:** Hiragana, Katakana and Vocabulary. Learning the characters is the first step. Kana cards show the character and ask for its sound; word cards show English and ask for the Japanese.
 - **Look:** indigo wave pattern (seigaiha), white card, indigo listen button. The owner found the earlier plain version ugly.
 - **Japanese font:** Klee One, a textbook style close to handwriting, so the owner learns the right shapes. No decorative or Mincho fonts. It loads from Google Fonts, the only outside request the page makes.
 - **Audio:** browser `speechSynthesis` with `ja-JP`, reading the kana. Pre-generated files only if the voice proves too poor.
-- **Scheduling:** Leitner boxes first. SM-2 or FSRS only if Leitner feels too coarse.
+- **Scheduling:** Leitner boxes with waits of 1, 2, 5, 7 and 14 days, 10 new cards per day and set. A missed card returns to the start and comes back in the same session. SM-2 or FSRS only if this feels too coarse.
+- **Kana and kanji progress:** a word with kanji has separate progress for its kana and kanji versions.
 - **Progress:** stored in the browser for now. Phone and desktop don't sync.
 - **Sync, later:** Supabase with Google login is the leading candidate, not a final choice. Row-level security must limit data to its owner.
 
@@ -28,6 +30,8 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - The page is `docs/index.html`. Open it directly in a browser, no server needed.
 - Design for the phone first: the owner reviews changes there, on the live site. Also check small screens, desktop, light and dark mode, and keyboard use.
 - The repo and everything in `/docs` are public. Never commit secrets or personal data.
-- The app's words are in `docs/words.js`: romaji, kana, kanji and English only. The comment at the top explains how to split a word. After changing it, raise the `?v=` number in `docs/index.html`.
+- The app's words are in `docs/words.js`: romaji, kana, kanji and English only. The comment at the top explains how to split a word. After changing any `.js` file in `docs`, raise its `?v=` number in `docs/index.html`.
 - `vocabulary.md` is the owner's original list with personal notes and French. It stays out of the repo. Copy new words from it to `docs/words.js` by hand.
 - Stage files by name, not with `git add .`.
+- Progress is saved under the kana, so changing a word's `kana` in `docs/words.js` resets its progress. Don't rename the saved keys without migrating them.
+- Run `node tests/check.js` after changing the words, the kana or the scheduling.

@@ -25,6 +25,7 @@
       --k2: light-dark(#1a7846, #74d6a0);
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html { background: #2c4183; }
     body {
       margin: 0; min-height: 100dvh;
@@ -35,9 +36,8 @@
       background: linear-gradient(var(--shade), var(--shade)),
         url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='80' height='40'><defs><g id='w' fill='%232c4183' stroke='%233d5398' stroke-width='1.5'><circle r='39'/><circle r='28'/><circle r='17'/><circle r='6'/></g></defs><use xlink:href='%23w' x='0' y='0'/><use xlink:href='%23w' x='80' y='0'/><use xlink:href='%23w' x='40' y='20'/><use xlink:href='%23w' x='0' y='40'/><use xlink:href='%23w' x='80' y='40'/><use xlink:href='%23w' x='40' y='60'/><use xlink:href='%23w' x='0' y='80'/><use xlink:href='%23w' x='80' y='80'/></svg>");
     }
-    header, main { width: 100%; max-width: 420px; }
+    header, main, #menu, #done, #controls { width: 100%; max-width: 420px; }
     header { display: flex; align-items: center; gap: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     header label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
     header input { width: 20px; height: 20px; margin: 0; accent-color: #fff; }
     header input:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -46,6 +46,18 @@
     progress::-webkit-progress-value { background: #fff; border-radius: 4px; }
     progress::-moz-progress-bar { background: #fff; }
 
+    #back { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -8px 0 -12px; color: #fff; }
+    #menu, #done { margin: auto; display: flex; flex-direction: column; gap: 14px; }
+    h1 { margin: 0 0 10px; font-size: 1.9rem; text-align: center; }
+    #menu a { display: flex; align-items: center; gap: 18px; padding: 18px 20px; border-radius: 22px; background: var(--card); color: var(--text); text-decoration: none; box-shadow: 0 8px 24px rgb(8 12 26 / .3); }
+    #menu a > span { width: 2.2em; font: 600 2.6rem/1.2 var(--ja); text-align: center; }
+    #menu strong { display: block; font-size: 1.3rem; }
+    #menu small { font-size: 1rem; color: var(--muted); }
+    #done { text-align: center; }
+    #done p { margin: 0; font-size: 1.1rem; }
+    #done [lang] { font: 600 2.2rem/1.3 var(--ja); }
+    #controls { display: flex; gap: 12px; position: relative; z-index: 1; } /* above the card's shadow */
+    #controls button { flex: 1; }
     main { flex: 1; display: grid; max-height: 580px; margin: auto; perspective: 1200px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     #card { display: grid; transform-style: preserve-3d; transition: transform .35s ease-out; }
     #card.revealed { transform: rotateY(180deg); }
@@ -59,8 +71,10 @@
     }
     .face p { margin: 0; overflow-wrap: anywhere; }
     #front { pointer-events: none; }
-    #back { transform: rotateY(180deg); }
+    #back-face { transform: rotateY(180deg); }
     #prompt { font-size: 2.1rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
+    #prompt.kana { font: 600 8rem/1.2 var(--ja); }
+    #word.kana { --max: 8rem; }
     #hint { color: var(--muted); }
     /* Columns, top to bottom: meaning, kanji, kana, romaji. A tinted box holds what belongs together. */
     #word { width: 100%; font: 600 min(calc((min(100vw, 460px) - 116px) / var(--n, 1)), var(--max))/1.2 var(--ja); --max: 4.5rem; }
@@ -75,8 +89,10 @@
     #total { margin-top: 16px; font-size: 1.6rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
     #speak { width: 64px; height: 64px; margin-top: 16px; padding: 0; border: 0; border-radius: 50%; background: var(--button); color: #fff; cursor: pointer; }
     #speak svg { display: block; margin: auto; }
-    #next { min-height: 48px; padding: 8px 24px; border: 0; background: none; color: #fff; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
-    button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; border-radius: 12px; }
+    #next, #miss, #more, #done a { min-height: 52px; padding: 12px; border: 2px solid transparent; border-radius: 16px; background: none; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+    #miss, #done a { border-color: rgb(255 255 255 / .6); }
+    #next.knew, #more { background: #fff; color: #2c4183; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     #speak:focus-visible { border-radius: 50%; outline-color: var(--text); }
     #error { margin: 0; }
     #error:empty { display: none; }
@@ -85,11 +101,17 @@
   </style>
 </head>
 <body>
-  <header>
+  <nav id="menu" aria-label="What to study">
     <h1>Learn Japanese</h1>
-    <progress id="progress" aria-label="Position in the word list"></progress>
+  </nav>
+
+  <header id="header">
+    <a id="back" href="#" aria-label="Back to menu">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <progress id="progress" aria-label="Cards done in this session"></progress>
     <span id="count"></span>
-    <label><input type="checkbox" role="switch" id="show-kanji"> Kanji</label>
+    <label id="kanji-label"><input type="checkbox" role="switch" id="show-kanji"> Kanji</label>
   </header>
 
   <!-- Tapping the card is a shortcut for the #next button, which serves keyboards and screen readers. -->
@@ -99,7 +121,7 @@
         <p id="prompt"></p>
         <p id="hint"></p>
       </div>
-      <div class="face" id="back" aria-live="polite">
+      <div class="face" id="back-face" aria-live="polite">
         <div id="word" lang="ja" role="img"></div>
         <p id="total"></p>
         <button id="speak" aria-label="Listen">
@@ -110,16 +132,89 @@
   </main>
 
   <p id="error" role="status"></p>
-  <button id="next"></button>
+  <div id="controls">
+    <button id="miss">Didn't know</button>
+    <button id="next"></button>
+  </div>
 
-  <!-- Raise the number when words.js changes, or phones may keep the old copy for a while. -->
+  <section id="done">
+    <p lang="ja">おつかれさま</p>
+    <h1>Done for today</h1>
+    <p id="next-review"></p>
+    <button id="more"></button>
+    <a href="#">Back to menu</a>
+  </section>
+
+  <!-- Raise a file's number when it changes, or phones may keep the old copy for a while. -->
+  <script src="kana.js?v=1"></script>
   <script src="words.js?v=3"></script>
+  <script src="schedule.js?v=1"></script>
   <script>
     const $ = id => document.getElementById(id);
-    let i = (Number(localStorage.getItem('index')) || 0) % words.length;
-    let revealed;
-    let revealedAt = 0;
     $('show-kanji').checked = localStorage.getItem('kanji') !== 'off';
+
+    // Kana cards show the character and ask for its sound. Word cards show English and ask for the Japanese.
+    const kanaCard = c => ({ ...c, key: `kana:${c.kana}`, isKana: true });
+    // Words with kanji have separate progress for the kanji and the kana version.
+    const wordCard = w => ({ ...w, key: `word:${w.kana}${w.parts && $('show-kanji').checked ? ':kanji' : ''}` });
+    const sets = {
+      hiragana: { name: 'Hiragana', sample: 'あ', cards: () => hiragana.map(kanaCard) },
+      katakana: { name: 'Katakana', sample: 'ア', cards: () => katakana.map(kanaCard) },
+      vocabulary: { name: 'Vocabulary', sample: '日本', cards: () => words.map(wordCard) },
+    };
+
+    const loadProgress = () => JSON.parse(localStorage.getItem('progress')) || {};
+    let set, queue, finished, revealed, day;
+    let revealedAt = 0;
+
+    function cardsToStudy(cards, extraNew) {
+      const byKey = new Map(cards.map(c => [c.key, c]));
+      return pickCards([...byKey.keys()], loadProgress(), dayNumber(), extraNew).map(k => byKey.get(k));
+    }
+
+    // The address decides the screen (#hiragana), so the phone's back button works.
+    function openPage() {
+      document.activeElement?.blur(); // focus left on a hidden control would swallow the Space key
+      day = dayNumber();
+      const id = location.hash.slice(1);
+      set = Object.hasOwn(sets, id) ? sets[id] : null;
+      window.speechSynthesis?.cancel();
+      $('menu').hidden = Boolean(set);
+      $('header').hidden = !set;
+      $('kanji-label').hidden = id !== 'vocabulary';
+      if (set) return startSession();
+      $('stage').hidden = $('controls').hidden = $('done').hidden = true;
+      $('error').textContent = '';
+      $('menu').querySelectorAll('a').forEach(a => a.remove());
+      for (const [key, s] of Object.entries(sets)) {
+        const link = element('a', '');
+        link.href = `#${key}`;
+        const sample = element('span', s.sample);
+        sample.lang = 'ja';
+        sample.ariaHidden = 'true';
+        const left = cardsToStudy(s.cards()).length;
+        const text = element('div', '');
+        text.append(element('strong', s.name), element('small', left ? `${left} to study` : 'Done for today'));
+        link.append(sample, text);
+        $('menu').append(link);
+      }
+    }
+
+    function startSession(extraNew = 0) {
+      queue = cardsToStudy(set.cards(), extraNew);
+      finished = 0;
+      render(false);
+    }
+
+    function renderDone() {
+      const keys = set.cards().map(c => c.key);
+      const progress = loadProgress();
+      const days = daysUntilNext(keys, progress, dayNumber());
+      const unseen = keys.filter(k => !progress[k]).length;
+      $('next-review').textContent = `Next cards: ${days === 1 ? 'tomorrow' : `in ${days} days`}`;
+      $('more').hidden = !unseen;
+      $('more').textContent = `Learn ${Math.min(unseen, NEW_PER_DAY)} more now`;
+    }
 
     function element(tag, text, className = '') {
       const e = document.createElement(tag);
@@ -153,6 +248,7 @@
         $('word').append(line);
       };
       newLine();
+      $('word').classList.toggle('kana', Boolean(w.isKana));
       const parts = w.parts || [w.kana];
       for (const part of showKanji ? parts : kanaParts(parts)) {
         if (!part) { newLine(); continue; }
@@ -164,7 +260,7 @@
           column.append(top);
         }
         const bottom = element('div', '', 'row');
-        bottom.append(...sounds(kana).map(k => cell(k, element('small', romaji.shift()))));
+        bottom.append(...sounds(kana).map(k => w.isKana ? cell(k) : cell(k, element('small', romaji.shift()))));
         column.append(bottom);
         line.append(column);
         width += Math.max(kanji.length, kana.length);
@@ -175,24 +271,33 @@
     }
 
     function render(reveal) {
-      const w = words[i];
-      revealed = reveal;
-      $('card').className = reveal ? 'revealed' : 'enter';
-      $('front').ariaHidden = String(reveal);
-      $('back').inert = !reveal;
-      $('prompt').textContent = w.en;
+      const w = queue[0];
+      revealed = reveal && Boolean(w);
+      $('stage').hidden = $('controls').hidden = !w;
+      $('done').hidden = Boolean(w);
+      $('count').textContent = `${queue.length} left`;
+      $('progress').max = finished + queue.length || 1;
+      $('progress').value = w ? finished : $('progress').max;
+      $('error').textContent = '';
+      if (!w) return renderDone();
+      $('card').className = revealed ? 'revealed' : 'enter';
+      $('front').ariaHidden = String(revealed);
+      $('back-face').inert = !revealed;
+      $('prompt').textContent = w.isKana ? w.kana : w.en;
+      $('prompt').lang = w.isKana ? 'ja' : 'en';
+      $('prompt').className = w.isKana ? 'kana' : '';
       $('hint').textContent = w.hint || '';
       // Answer is only filled on reveal, so it can't show early and screen readers announce it.
-      renderWord(reveal && w);
-      $('total').textContent = reveal ? w.en : '';
-      $('next').textContent = reveal ? 'Tap for next word' : 'Tap to show answer';
-      $('count').textContent = `${i + 1} / ${words.length}`;
-      $('progress').max = words.length;
-      $('progress').value = i + 1;
-      $('error').textContent = '';
+      renderWord(revealed && w);
+      $('total').textContent = revealed ? w.en || w.romaji : '';
+      $('miss').hidden = !revealed;
+      $('next').className = revealed ? 'knew' : '';
+      $('next').textContent = revealed ? 'I knew it' : 'Tap to show answer';
     }
 
-    function advance() {
+    // Shows the answer, or once it is shown, records it and moves on.
+    function advance(knew) {
+      if (!queue.length) return;
       if (!revealed) {
         revealedAt = performance.now();
         return render(true);
@@ -200,8 +305,12 @@
       // An accidental double tap must not skip the answer.
       if (performance.now() - revealedAt < 350) return;
       window.speechSynthesis?.cancel();
-      i = (i + 1) % words.length;
-      localStorage.setItem('index', i);
+      const card = queue.shift();
+      const progress = loadProgress();
+      progress[card.key] = grade(progress[card.key], knew, dayNumber());
+      localStorage.setItem('progress', JSON.stringify(progress));
+      if (knew) finished++;
+      else queue.splice(3, 0, card); // comes back after three other cards
       render(false);
     }
 
@@ -210,7 +319,7 @@
         $('error').textContent = 'This browser cannot play speech.';
         return;
       }
-      const speech = new SpeechSynthesisUtterance(words[i].say || words[i].kana);
+      const speech = new SpeechSynthesisUtterance(queue[0].say || queue[0].kana);
       speech.lang = 'ja-JP';
       speech.onerror = e => {
         if (e.error !== 'canceled' && e.error !== 'interrupted') $('error').textContent = `Could not play audio (${e.error}).`;
@@ -219,20 +328,35 @@
       speechSynthesis.speak(speech);
     }
 
-    $('stage').onclick = e => e.target.closest('#speak') ? speak() : advance();
-    $('next').onclick = advance;
+    $('stage').onclick = e => e.target.closest('#speak') ? speak() : advance(true);
+    $('next').onclick = () => advance(true);
+    $('miss').onclick = () => advance(false);
+    $('more').onclick = () => startSession(NEW_PER_DAY);
     $('show-kanji').onchange = e => {
       localStorage.setItem('kanji', e.target.checked ? 'on' : 'off');
-      render(revealed);
+      const current = queue[0];
+      const wasRevealed = revealed;
+      startSession();
+      // Stay on the same word when it is also due in the other version.
+      const at = queue.findIndex(c => c.kana === current?.kana);
+      if (at >= 0) {
+        queue.unshift(...queue.splice(at, 1));
+        render(wasRevealed);
+      }
     };
     document.onkeydown = e => {
-      if (e.key === ' ' && !e.repeat && !e.target.closest('button, label')) {
+      if (e.key === ' ' && !e.repeat && !e.target.closest('button, label, a')) {
         e.preventDefault();
-        advance();
+        advance(true);
       }
     };
 
-    render(false);
+    window.onhashchange = openPage;
+    // Left open overnight: refresh so today's cards show up.
+    document.onvisibilitychange = () => {
+      if (!document.hidden && dayNumber() !== day) openPage();
+    };
+    openPage();
   </script>
 </body>
 </html>

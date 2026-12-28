@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Japanese quick test</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; margin: 0 auto; padding: 24px; max-width: 400px; text-align: center; }
+    button { font: inherit; padding: 14px 20px; border-radius: 10px; border: 1px solid #888; cursor: pointer; }
+    #card { display: block; width: 100%; min-height: 200px; margin-bottom: 16px; }
+    #answer { display: block; margin-top: 16px; font-size: 2.2rem; }
+  </style>
+</head>
+<body>
+  <h1>Japanese quick test</h1>
+  <button id="card" aria-live="polite">
+    <span id="prompt"></span>
+    <span id="answer" lang="ja"></span>
+  </button>
+  <button id="speak">Listen</button>
+  <button id="next">Next word</button>
+  <p id="status" role="status"></p>
+
+  <script>
+    // ponytail: hardcoded words, load from vocabulary data when the real app starts
+    const words = [
+      { ja: 'こんにちは', en: 'hello', fr: 'bonjour' },
+      { ja: 'ありがとう', en: 'thank you', fr: 'merci' },
+      { ja: 'すみません', en: 'excuse me', fr: 'excusez-moi' },
+      { ja: 'みず', en: 'water', fr: 'eau' },
+    ];
+    const $ = id => document.getElementById(id);
+    // Saved position: reload the page to check that storage works on the device.
+    let i = (Number(localStorage.getItem('index')) || 0) % words.length;
+
+    function show() {
+      $('prompt').textContent = `${words[i].en} / ${words[i].fr}`;
+      $('answer').textContent = '?';
+      $('status').textContent = `Word ${i + 1} of ${words.length}`;
+    }
+
+    $('card').onclick = () => { $('answer').textContent = words[i].ja; };
+    $('next').onclick = () => {
+      i = (i + 1) % words.length;
+      localStorage.setItem('index', i);
+      show();
+    };
+    $('speak').onclick = () => {
+      if (!('speechSynthesis' in window)) {
+        $('status').textContent = 'Speech not supported in this browser';
+        return;
+      }
+      const speech = new SpeechSynthesisUtterance(words[i].ja);
+      speech.lang = 'ja-JP';
+      speech.onerror = e => { $('status').textContent = `Speech error: ${e.error}`; };
+      speechSynthesis.cancel();
+      speechSynthesis.speak(speech);
+    };
+
+    show();
+  </script>
+</body>
+</html>

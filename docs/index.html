@@ -141,7 +141,7 @@
   <!-- Raise a file's number when it changes, or phones may keep the old copy for a while. -->
   <script src="kana.js?v=2"></script>
   <script src="words.js?v=3"></script>
-  <script src="schedule.js?v=3"></script>
+  <script src="schedule.js?v=4"></script>
   <script>
     const $ = id => document.getElementById(id);
     $('show-kanji').checked = localStorage.getItem('kanji') !== 'off';
@@ -164,7 +164,10 @@
       vocabulary: { name: 'Vocabulary', sample: '日本', cards: () => words.map(wordCard) },
     };
 
-    const loadProgress = () => JSON.parse(localStorage.getItem('progress')) || {};
+    function loadProgress() {
+      const saved = JSON.parse(localStorage.getItem('progress')) || {};
+      return Object.fromEntries(Object.entries(saved).map(([key, entry]) => [key, upgradeEntry(entry)]));
+    }
     // Stored, so missing a card later never locks a level again.
     const unlockedLevel = s => Number(localStorage.getItem(`level:${s.id}`)) || 1;
 
@@ -189,22 +192,16 @@
       $('level').value = pickedLevel || unlockedLevel(set);
     }
 
-    let set, queue, revealed, day;
+    let set, deck, card, session, revealed;
     let pickedLevel = 0; // 0 is the highest open level, so a new level joins as soon as it opens
     let revealedAt = 0;
-
-    function cardsToStudy(cards) {
-      // Kana come in random order, so you learn the character and not its place in the row.
-      const byKey = new Map((cards[0].isKana ? shuffle(cards) : cards).map(c => [c.key, c]));
-      return pickCards([...byKey.keys()], loadProgress(), dayNumber()).map(k => byKey.get(k));
-    }
 
     function stats(cards) {
       const progress = loadProgress();
       const seen = cards.map(c => progress[c.key]).filter(Boolean);
       return {
         known: seen.filter(e => e.box > 0).length,
-        due: seen.filter(e => e.due <= dayNumber()).length,
+        due: seen.filter(e => e.due <= Date.now()).length,
         total: cards.length,
       };
     }
@@ -212,7 +209,6 @@
     // The address decides the screen (#hiragana), so the phone's back button works.
     function openPage() {
       document.activeElement?.blur(); // focus left on a hidden control would swallow the Space key
-      day = dayNumber();
       const id = location.hash.slice(1);
       set = Object.hasOwn(sets, id) ? sets[id] : null;
       pickedLevel = 0;
@@ -243,8 +239,16 @@
     }
 
     function startSession() {
-      queue = cardsToStudy(set.cards());
+      session = newSession();
+      nextCard();
       render(false);
+    }
+
+    function nextCard() {
+      deck = new Map(set.cards().map(c => [c.key, c]));
+      // New kana come in random order, so you learn the character and not its place in the row.
+      const keys = set.levels ? shuffle([...deck.keys()]) : [...deck.keys()];
+      card = deck.get(pickNext(keys, loadProgress(), Date.now(), session));
     }
 
     function element(tag, text, className = '') {
@@ -302,7 +306,7 @@
     }
 
     function render(reveal) {
-      const w = queue[0];
+      const w = card;
       revealed = reveal;
       $('stage').hidden = $('controls').hidden = false;
       const { known, total } = stats(set.cards());
@@ -334,21 +338,13 @@
       // An accidental double tap must not skip the answer.
       if (performance.now() - revealedAt < 350) return;
       window.speechSynthesis?.cancel();
-      const card = queue.shift();
       const progress = loadProgress();
-      progress[card.key] = grade(progress[card.key], knew, dayNumber());
+      progress[card.key] = grade(progress[card.key], knew, Date.now());
       localStorage.setItem('progress', JSON.stringify(progress));
-      // Comes back after 3 to 6 other cards, so missed cards don't return as a fixed series.
-      if (!knew) queue.splice(3 + Math.floor(Math.random() * 4), 0, card);
+      recordTurn(session, card.key, knew);
       const opened = unlock(set);
-      if (opened) {
-        fillLevels();
-        if (!pickedLevel) queue = cardsToStudy(set.cards());
-      }
-      if (!queue.length) {
-        queue = cardsToStudy(set.cards());
-      }
-      if (queue.length > 1 && queue[0].key === card.key) queue.push(queue.shift()); // not the same card twice in a row
+      if (opened) fillLevels();
+      nextCard();
       render(false);
       if (opened) $('message').textContent = `Level ${opened} unlocked!`;
     }
@@ -358,7 +354,7 @@
         $('message').textContent = 'This browser cannot play speech.';
         return;
       }
-      const speech = new SpeechSynthesisUtterance(queue[0].say || queue[0].kana);
+      const speech = new SpeechSynthesisUtterance(card.say || card.kana);
       speech.lang = 'ja-JP';
       speech.onerror = e => {
         if (e.error !== 'canceled' && e.error !== 'interrupted') $('message').textContent = `Could not play audio (${e.error}).`;
@@ -380,12 +376,11 @@
     };
     $('show-kanji').onchange = e => {
       localStorage.setItem('kanji', e.target.checked ? 'on' : 'off');
-      const current = queue[0];
+      const { kana } = card;
       const wasRevealed = revealed;
       startSession();
       // Stay on the same word, in its other version.
-      const same = set.cards().find(c => c.kana === current.kana);
-      queue = [same, ...queue.filter(c => c.key !== same.key)];
+      card = set.cards().find(c => c.kana === kana);
       render(wasRevealed);
     };
     document.onkeydown = e => {
@@ -396,9 +391,9 @@
     };
 
     window.onhashchange = openPage;
-    // Left open overnight: refresh so today's cards show up.
+    // Refresh the review counts when coming back to the menu.
     document.onvisibilitychange = () => {
-      if (!document.hidden && dayNumber() !== day) openPage();
+      if (!document.hidden && !set) openPage();
     };
     openPage();
   </script>

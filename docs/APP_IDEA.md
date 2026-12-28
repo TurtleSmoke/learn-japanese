@@ -36,7 +36,7 @@ A personal Japanese vocabulary trainer that schedules reviews for me.
 ## Status
 
 - Live: https://turtlesmoke.dev/learn-japanese/ (source: `docs/index.html`).
-- Works: menu, hiragana and katakana sets (104 characters each, in three levels that unlock), vocabulary (17 words), Leitner scheduling with endless sessions, listen, kanji on/off switch, light and dark mode.
+- Works: menu, hiragana and katakana sets (104 characters each, in three levels that unlock), vocabulary (17 words), spaced repetition with endless sessions, listen, kanji on/off switch, light and dark mode.
 - Next: more words, example sentences.
 - Not built yet: PWA install and offline use, sync.
 
@@ -44,12 +44,10 @@ A personal Japanese vocabulary trainer that schedules reviews for me.
 
 - Plain HTML, CSS, JavaScript. No framework, no build step.
 
-## Scheduling options
+## Scheduling
 
-- **Leitner boxes** (simple): words sit in boxes 1 to 5. Correct answer moves a word up a box (longer wait). Wrong answer moves it back to box 1. Box N = review every interval N.
-- **SM-2 / FSRS** (later, smarter): computes a next-review date from a per-word ease factor. Only if the Leitner version feels too coarse.
-
-Start with Leitner. It's enough for the goal.
+Leitner-style steps with a weighted random pick. Details are in `AGENTS.md`, the code in `docs/schedule.js`.
+FSRS is an option later, if this feels too coarse.
 
 ## Data
 

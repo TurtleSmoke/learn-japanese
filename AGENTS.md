@@ -22,7 +22,7 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - **Audio:** browser `speechSynthesis` with `ja-JP`, reading the kana. Pre-generated files only if the voice proves too poor.
 - **Scheduling:** Leitner boxes with waits of 1, 2, 5, 7 and 14 days, no daily limit. A missed card returns to the start and comes back in the same session. SM-2 or FSRS only if this feels too coarse.
 - **Endless sessions:** the owner wants no limit and no "done" screen. Due cards come first, then new ones, then extra rounds with the weakest first. Knowing a card before its due day doesn't move it up a box; missing it still resets it.
-- **Kana levels:** 1 basic (46), 2 dakuten like が (25), 3 combinations like きゃ (33). A level opens when 90% of the one before is confirmed, meaning known again on a later day. Once open it never locks again. The header picker studies one open level or all of them.
+- **Kana levels:** 1 basic (46), 2 dakuten like が (25), 3 combinations like きゃ (33). A level opens when 90% of the one before is confirmed, meaning known again on a later day. Once open it never locks again. The header picker studies one level, or a mix of all open ones. Any level can be picked at any time, which opens it and the ones before it: the owner wants to jump ahead on a second device.
 - **Kana order:** random, so the owner learns characters and not rows. Vocabulary keeps its list order.
 - **Kana and kanji progress:** a word with kanji has separate progress for its kana and kanji versions.
 - **Progress:** stored in the browser for now. Phone and desktop don't sync.

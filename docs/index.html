@@ -73,7 +73,7 @@
     #front { pointer-events: none; }
     #back-face { transform: rotateY(180deg); }
     #prompt { font-size: 2.1rem; font-weight: 700; line-height: 1.2; text-wrap: balance; }
-    #prompt.kana { font: 600 8rem/1.2 var(--ja); }
+    #prompt.kana { font: 600 min(8rem, 35vw)/1.2 var(--ja); white-space: nowrap; }
     #word.kana { --max: 8rem; }
     #hint { color: var(--muted); }
     /* Columns, top to bottom: meaning, kanji, kana, romaji. A tinted box holds what belongs together. */
@@ -184,20 +184,16 @@
       return unlock(s) || next.level;
     }
 
+    // "Levels 1+2" mixes the open levels. It only shows once there are two.
     function fillLevels() {
-      const names = s => s.levels.map((cards, n) => new Option(`Level ${n + 1} ${cards[0].kana}`, n + 1));
-      $('level').replaceChildren(new Option('All levels', 0), ...names(set));
-      for (const option of $('level').options) {
-        if (Number(option.value) > unlockedLevel(set)) {
-          option.disabled = true;
-          option.textContent += ' (locked)';
-        }
-      }
-      $('level').value = pickedLevel;
+      const open = unlockedLevel(set);
+      const mix = open > 1 ? [new Option(`Levels ${[1, 2, 3].slice(0, open).join('+')}`, 0)] : [];
+      $('level').replaceChildren(...mix, ...set.levels.map((cards, n) => new Option(`Level ${n + 1} ${cards[0].kana}`, n + 1)));
+      $('level').value = pickedLevel || (open > 1 ? 0 : 1);
     }
 
     let set, queue, revealed, day;
-    let pickedLevel = 0; // 0 is all unlocked levels
+    let pickedLevel = 0; // 0 mixes all open levels
     let revealedAt = 0;
 
     function cardsToStudy(cards) {
@@ -379,6 +375,11 @@
     $('miss').onclick = () => advance(false);
     $('level').onchange = e => {
       pickedLevel = Number(e.target.value);
+      // Jumping ahead opens that level and the ones before it, for example on a second device.
+      if (pickedLevel > unlockedLevel(set)) {
+        localStorage.setItem(`level:${set.id}`, pickedLevel);
+        fillLevels();
+      }
       e.target.blur(); // so the Space key goes back to the card
       startSession();
     };

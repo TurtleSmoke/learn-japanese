@@ -23,7 +23,7 @@ A personal Japanese vocabulary trainer that schedules reviews for me.
 
 ## Prompt direction
 
-- Every card shows English, answer is Japanese: kanji when there is one, kana, romaji.
+- Every card shows English, answer is Japanese: each kanji above its kana, romaji, and what each kanji means.
 - Reverse (Japanese → English) possible as a setting.
 - No French in the app.
 

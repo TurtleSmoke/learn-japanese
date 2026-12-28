@@ -10,7 +10,9 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - **Hosting:** GitHub Pages, branch `main`, folder `/docs`. A push to `main` updates the live site.
 - **Domain:** `turtlesmoke.dev` belongs to the `turtlesmoke.github.io` repo. This project gets its path automatically, so it needs no `CNAME` file or DNS change.
 - **Language:** the app shows English and Japanese only. No French.
-- **Cards:** English prompt, then kanji (when there is one), kana and romaji. "Listen" appears only after the answer, so it doesn't give it away.
+- **Cards:** English prompt, then kanji (when there is one), kana and romaji. Listen appears only after the answer, so it doesn't give it away.
+- **Interaction:** tap the card to show the answer, tap again for the next word. No separate button press needed.
+- **Look:** indigo wave pattern (seigaiha), white card, red listen button. The owner found the earlier plain version ugly.
 - **Audio:** browser `speechSynthesis` with `ja-JP`, reading the kana. Pre-generated files only if the voice proves too poor.
 - **Scheduling:** Leitner boxes first. SM-2 or FSRS only if Leitner feels too coarse.
 - **Progress:** stored in the browser for now. Phone and desktop don't sync.
@@ -21,5 +23,6 @@ Full idea and roadmap: [docs/APP_IDEA.md](docs/APP_IDEA.md). Update it when a fe
 - The page is `docs/index.html`. Open it directly in a browser, no server needed.
 - Design for the phone first: the owner reviews changes there, on the live site. Also check small screens, desktop, light and dark mode, and keyboard use.
 - The repo and everything in `/docs` are public. Never commit secrets or personal data.
-- `vocabulary.md` is the owner's word list. It is not in the repo yet and may be missing from your copy. Don't commit it without asking.
+- The app's words are in `docs/words.js`: romaji, kana, kanji and English only.
+- `vocabulary.md` is the owner's original list with personal notes and French. It stays out of the repo. Copy new words from it to `docs/words.js` by hand.
 - Stage files by name, not with `git add .`.

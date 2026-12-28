@@ -14,7 +14,7 @@ A personal Japanese vocabulary trainer that schedules reviews for me.
 
 ## Menu (choose what to study)
 
-- Vocabulary (the list in `vocabulary.md`)
+- Vocabulary (the list in `docs/words.js`)
 - Hiragana
 - Katakana
 - Kanji only
@@ -35,10 +35,10 @@ A personal Japanese vocabulary trainer that schedules reviews for me.
 
 ## Status
 
-- Test page live: https://turtlesmoke.dev/learn-japanese/ (source: `docs/index.html`).
-- Works: show answer, next word, listen, position saved in the browser, light and dark mode.
-- Uses 4 sample words for now.
-- Next: load `vocabulary.md`, then Leitner scheduling with rating buttons.
+- Live: https://turtlesmoke.dev/learn-japanese/ (source: `docs/index.html`).
+- Works: tap to show answer, tap again for next word, listen, position saved in the browser, light and dark mode.
+- Has the 17 vocabulary words. The example sentences are not in the app yet.
+- Next: Leitner scheduling, with a way to mark a word as not known.
 - Not built yet: menu, PWA install and offline use, sync.
 
 ## Tech
@@ -54,7 +54,7 @@ Start with Leitner. It's enough for the goal.
 
 ## Data
 
-- Source: `vocabulary.md`, kept locally and not in the repo yet (for now, may move to CSV/JSON later).
+- Source: `docs/words.js`, copied from a personal `vocabulary.md` kept out of the repo (for now, may move to CSV/JSON later).
 - Per word: romaji, kana, kanji, English, notes, current box, next review date, last result.
 
 ## Hosting and progress storage

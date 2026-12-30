@@ -42,6 +42,13 @@ const words = [
   { romaji: 'ka mi', kana: 'かみ', parts: [['紙', 'かみ']], kanji: { 紙: 'paper' }, en: 'paper' },
   { romaji: 'pa so ko n', kana: 'パソコン', en: 'computer' },
   { romaji: 'ku ru ma', kana: 'くるま', parts: [['車', 'くるま']], kanji: { 車: 'car' }, en: 'car' },
+  { romaji: 'ko n bi ni', kana: 'コンビニ', en: 'convenience store' },
+  { romaji: 'e ki', kana: 'えき', parts: [['駅', 'えき']], kanji: { 駅: 'station' }, en: 'station', hint: 'train or subway' },
+  // Sentences, for now in the same list.
+  { romaji: 'ko re wa na n de su ka', kana: 'これはなんですか', en: 'What is this?' },
+  { romaji: 'ko n bi ni wa do ko de su ka', kana: 'コンビニはどこですか', en: 'Where is the convenience store?' },
+  { romaji: 'e ki wa do ko de su ka', kana: 'えきはどこですか', en: 'Where is the station?' },
+  { romaji: 'u chi wa do ko de su ka', kana: 'うちはどこですか', en: 'Where is home?' },
 ];
 
 // Splits kana into sounds: きょう gives きょ, う.

@@ -55,10 +55,11 @@
     #menu strong { font-size: 1.3rem; }
     #controls { display: flex; gap: 12px; position: relative; z-index: 1; } /* above the card's shadow */
     #controls button { flex: 1; }
-    main { flex: 1; display: grid; max-height: 580px; margin: auto; perspective: 1200px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    #card { display: grid; transform-style: preserve-3d; transition: transform .35s ease-out; }
+    main { flex: 1; display: grid; max-height: 580px; margin: auto; perspective: 1200px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: pan-y; user-select: none; }
+    #card { display: grid; transform-style: preserve-3d; transition: transform .2s ease-out, translate .18s ease-out, rotate .18s ease-out; }
+    #card.dragging { transition: none; }
     #card.revealed { transform: rotateY(180deg); }
-    #card.enter { transition: none; animation: enter .25s ease-out; }
+    #card.enter { transition: none; animation: enter .15s ease-out; }
     @keyframes enter { from { opacity: 0; transform: translateX(40px); } }
     .face {
       grid-area: 1 / 1; min-width: 0; padding: 24px 20px; border-radius: 28px;
@@ -88,8 +89,11 @@
     #speak svg { display: block; margin: auto; }
     #next, #miss { min-height: 52px; padding: 12px; border: 2px solid transparent; border-radius: 16px; background: none; color: #fff; font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
     #miss { border-color: rgb(255 255 255 / .6); }
-    /* Tapping the card is enough. The button only appears for keyboards. */
-    #next:not(.knew, :focus-visible) { opacity: 0; }
+    /* Swiping or tapping the card is enough. The buttons only appear for keyboards. */
+    #next:not(:focus-visible), #miss:not(:focus-visible) { opacity: 0; }
+    #swipe { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; color: #fff; font-size: 2.2rem; font-weight: 700; line-height: 1; pointer-events: none; }
+    #swipe[hidden] { display: none; }
+    #swipe span { opacity: .45; padding: 12px; margin: -12px; pointer-events: auto; cursor: pointer; }
     #miss, #next.knew { font-size: 1.5rem; line-height: 1; }
     #next.knew { background: #fff; color: #2c4183; }
     button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -136,11 +140,12 @@
   <div id="controls">
     <button id="miss" aria-label="Didn't know">✕</button>
     <button id="next"></button>
+    <p id="swipe" hidden aria-hidden="true"><span id="swipe-left">←</span><span id="swipe-right">→</span></p>
   </div>
 
   <!-- Raise a file's number when it changes, or phones may keep the old copy for a while. -->
   <script src="kana.js?v=2"></script>
-  <script src="words.js?v=3"></script>
+  <script src="words.js?v=5"></script>
   <script src="schedule.js?v=4"></script>
   <script>
     const $ = id => document.getElementById(id);
@@ -194,7 +199,6 @@
 
     let set, deck, card, session, revealed;
     let pickedLevel = 0; // 0 is the highest open level, so a new level joins as soon as it opens
-    let revealedAt = 0;
 
     // The address decides the screen (#hiragana), so the phone's back button works.
     function openPage() {
@@ -309,18 +313,24 @@
       $('next').className = revealed ? 'knew' : '';
       $('next').textContent = revealed ? '✓' : 'Show answer';
       $('next').ariaLabel = revealed ? 'I knew it' : 'Show answer';
+      $('swipe').hidden = !revealed;
+      showDirection(0);
+    }
+
+    // The arrows under the card brighten toward the way the card is being pulled.
+    function showDirection(dx) {
+      const p = Math.min(1, Math.abs(dx) / SWIPE_AT);
+      $('swipe-left').style.opacity = dx < 0 ? .45 + .55 * p : '';
+      $('swipe-right').style.opacity = dx > 0 ? .45 + .55 * p : '';
     }
 
     // Shows the answer, or once it is shown, records it and moves on.
     function advance(knew) {
       if (!revealed) {
-        revealedAt = performance.now();
         render(true);
         if (localStorage.getItem('sound') !== 'off') speak(true);
         return;
       }
-      // An accidental double tap must not skip the answer.
-      if (performance.now() - revealedAt < 350) return;
       window.speechSynthesis?.cancel();
       const progress = loadProgress();
       progress[card.key] = grade(progress[card.key], knew, Date.now());
@@ -348,9 +358,69 @@
       speechSynthesis.speak(speech);
     }
 
-    $('stage').onclick = e => e.target.closest('#speak') ? speak() : advance(true);
-    $('next').onclick = () => advance(true);
-    $('miss').onclick = () => advance(false);
+    // Swipe right = knew, left = missed. A drag past SWIPE_AT px counts; a shorter one snaps back.
+    const SWIPE_AT = 100;
+    let swipeStart = null, swiping = false, swallowTap = false;
+    $('stage').onpointerdown = e => {
+      swallowTap = false;
+      if (!revealed || leaving || e.target.closest('#speak')) return;
+      swipeStart = e.clientX;
+      swiping = false;
+      $('stage').setPointerCapture(e.pointerId);
+    };
+    $('stage').onpointermove = e => {
+      if (swipeStart === null) return;
+      const dx = e.clientX - swipeStart;
+      if (!swiping && Math.abs(dx) < 8) return;
+      swiping = true;
+      const el = $('card');
+      el.classList.add('dragging');
+      el.style.translate = `${dx}px 0`;
+      el.style.rotate = `${dx / 20}deg`;
+      showDirection(dx);
+    };
+    $('stage').onpointerup = $('stage').onpointercancel = e => {
+      if (swipeStart === null) return;
+      const dx = e.clientX - swipeStart;
+      swipeStart = null;
+      if (!swiping) return;
+      swallowTap = true; // the click that follows a drag is not a tap
+      if (Math.abs(dx) >= SWIPE_AT) return answer(dx > 0);
+      $('card').classList.remove('dragging');
+      $('card').style.translate = '';
+      $('card').style.rotate = '';
+      showDirection(0);
+    };
+    // Flies the card off to the side, then records the answer and shows the next card.
+    let leaving = false;
+    function answer(knew) {
+      if (!revealed || leaving) return;
+      leaving = true;
+      const el = $('card');
+      el.classList.remove('dragging');
+      el.style.translate = `${(knew ? 1 : -1) * innerWidth}px 0`;
+      el.style.rotate = `${(knew ? 1 : -1) * 20}deg`;
+      setTimeout(() => {
+        // Reset without animating, so the next card doesn't fly back in from the side.
+        el.classList.add('dragging');
+        el.style.translate = '';
+        el.style.rotate = '';
+        advance(knew);
+        leaving = false;
+      }, 180); // matches the fly-out transition
+    }
+    $('swipe-left').onclick = () => answer(false);
+    $('swipe-right').onclick = () => answer(true);
+    // Tap: before reveal it shows the answer. After that, the left half is "missed", the right half "knew".
+    $('stage').onclick = e => {
+      if (swallowTap) return void (swallowTap = false);
+      if (e.target.closest('#speak')) return speak();
+      if (!revealed) return advance(true);
+      const box = $('card').getBoundingClientRect();
+      answer(e.clientX > box.left + box.width / 2);
+    };
+    $('next').onclick = () => (revealed ? answer(true) : advance(true));
+    $('miss').onclick = () => answer(false);
     function showSound() {
       $('sound').ariaPressed = String(localStorage.getItem('sound') !== 'off');
     }
@@ -379,9 +449,13 @@
       render(wasRevealed);
     };
     document.onkeydown = e => {
-      if (e.key === ' ' && !e.repeat && !e.target.closest('button, label, a, select')) {
+      if (e.repeat || e.target.closest('button, label, a, select')) return;
+      if (e.key === ' ') {
         e.preventDefault();
-        advance(true);
+        revealed ? answer(true) : advance(true);
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        answer(e.key === 'ArrowRight');
       }
     };
 

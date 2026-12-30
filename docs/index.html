@@ -98,6 +98,22 @@
     #next.knew { background: #fff; color: #2c4183; }
     button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
     #speak:focus-visible { border-radius: 50%; outline-color: var(--text); }
+    #map-toggle { width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+    #map-toggle[hidden] { display: none; }
+    #map { display: grid; gap: 12px; width: min(100%, 460px); margin: auto; }
+    #map[hidden] { display: none; }
+    .level-row { position: relative; display: grid; grid-template-columns: repeat(5, auto); justify-content: center; gap: 8px; padding: 14px 14px 14px 36px; border-radius: 20px; background: var(--card); color: var(--text); box-shadow: 0 16px 40px rgb(8 12 26 / .35); }
+    .level-row::before { content: attr(data-level); position: absolute; left: 14px; top: 50%; translate: 0 -50%; font: 700 .9rem system-ui, sans-serif; opacity: .5; }
+    .tile { min-width: 2.7rem; height: 2.7rem; padding: 0 .3rem; box-sizing: border-box; display: grid; place-items: center; border-radius: 12px; font: 600 1.6rem/1 var(--ja); white-space: nowrap; }
+    /* Combinations like きゃ are two characters: smaller type, wider tile. */
+    .tile.wide { min-width: 3.8rem; font-size: 1.15rem; }
+    .tile.gap { visibility: hidden; }
+    /* Not started: thin outline. Yellow learning, green known, red missed recently. Locked: dashed and empty. */
+    .tile.new { border: 2px solid color-mix(in srgb, currentColor 25%, transparent); }
+    .tile.learning { background: #f2c039; color: #3d2e00; }
+    .tile.known { background: #2fa36b; color: #fff; }
+    .tile.missed { background: #e0524d; color: #fff; }
+    .tile.locked { border: 2px dashed color-mix(in srgb, currentColor 30%, transparent); }
     #message { margin: 0; }
     #message:empty { display: none; }
     @media (max-height: 540px) { #menu { gap: 8px; } #menu a { padding: 10px 14px; gap: 10px; } #menu a > span { font-size: 2rem; } #total { margin-top: 4px; font-size: 1.2rem; } .part, .kanji { padding-block: 2px; } .line + .line { margin-top: 2px; } .cell small { font-size: .8rem; } .face { padding: 12px 16px; gap: 2px; } #word { --max: 2.6rem; } #speak { width: 52px; height: 52px; margin-top: 8px; } body { gap: 10px; } }
@@ -114,6 +130,9 @@
     </a>
     <button id="sound" aria-label="Automatic sound">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+    <button id="map-toggle" aria-label="Map" hidden>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
     </button>
     <select id="level" aria-label="Level"></select>
     <label id="kanji-label"><input type="checkbox" role="switch" id="show-kanji"> Kanji</label>
@@ -136,6 +155,8 @@
     </div>
   </main>
 
+  <!-- Kana map: locked kana are blank, the rest show their character, shaded by how well they're known. -->
+  <section id="map" aria-label="Map" hidden></section>
   <p id="message" role="status"></p>
   <div id="controls">
     <button id="miss" aria-label="Didn't know">✕</button>
@@ -205,11 +226,14 @@
       document.activeElement?.blur(); // focus left on a hidden control would swallow the Space key
       const id = location.hash.slice(1);
       set = Object.hasOwn(sets, id) ? sets[id] : null;
-      pickedLevel = 0;
+      // The level you last picked for this set, or 0 for the highest open level.
+      pickedLevel = set ? Number(localStorage.getItem(`pick:${set.id}`)) || 0 : 0;
       window.speechSynthesis?.cancel();
       $('menu').hidden = Boolean(set);
       $('header').hidden = !set;
       $('kanji-label').hidden = id !== 'vocabulary';
+      $('map').hidden = true;
+      $('map-toggle').hidden = !set?.levels;
       $('level').hidden = !set?.levels;
       if (set?.levels) fillLevels();
       if (set) return startSession();
@@ -436,6 +460,9 @@
       // Jumping ahead opens that level, for example on a second device.
       if (level > unlockedLevel(set)) localStorage.setItem(`level:${set.id}`, level);
       pickedLevel = level === unlockedLevel(set) ? 0 : level;
+      // Remembered per set on this device. The highest open level isn't stored, so new levels still join by themselves.
+      if (pickedLevel) localStorage.setItem(`pick:${set.id}`, pickedLevel);
+      else localStorage.removeItem(`pick:${set.id}`);
       e.target.blur(); // so the Space key goes back to the card
       startSession();
     };
@@ -448,8 +475,53 @@
       card = set.cards().find(c => c.kana === kana);
       render(wasRevealed);
     };
+    // Lists every kana of the open set. Kana above the open level are blank; the rest are shaded by progress.
+    // The dictionary layout: five vowel columns, one row per consonant. Empty cells keep their place.
+    const CHARTS = [
+      [['あ', 'い', 'う', 'え', 'お'], ['か', 'き', 'く', 'け', 'こ'], ['さ', 'し', 'す', 'せ', 'そ'], ['た', 'ち', 'つ', 'て', 'と'], ['な', 'に', 'ぬ', 'ね', 'の'], ['は', 'ひ', 'ふ', 'へ', 'ほ'], ['ま', 'み', 'む', 'め', 'も'], ['や', '', 'ゆ', '', 'よ'], ['ら', 'り', 'る', 'れ', 'ろ'], ['わ', '', '', '', 'を'], ['', '', '', '', 'ん']],
+      [['が', 'ぎ', 'ぐ', 'げ', 'ご'], ['ざ', 'じ', 'ず', 'ぜ', 'ぞ'], ['だ', 'ぢ', 'づ', 'で', 'ど'], ['ば', 'び', 'ぶ', 'べ', 'ぼ'], ['ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ']],
+      [['きゃ', '', 'きゅ', '', 'きょ'], ['しゃ', '', 'しゅ', '', 'しょ'], ['ちゃ', '', 'ちゅ', '', 'ちょ'], ['にゃ', '', 'にゅ', '', 'にょ'], ['ひゃ', '', 'ひゅ', '', 'ひょ'], ['みゃ', '', 'みゅ', '', 'みょ'], ['りゃ', '', 'りゅ', '', 'りょ'], ['ぎゃ', '', 'ぎゅ', '', 'ぎょ'], ['じゃ', '', 'じゅ', '', 'じょ'], ['びゃ', '', 'びゅ', '', 'びょ'], ['ぴゃ', '', 'ぴゅ', '', 'ぴょ']],
+    ];
+    // Katakana cards are matched to the hiragana layout by their hiragana form.
+    const hiraganaOf = kana => kana.replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+    function renderMap() {
+      const level = unlockedLevel(set);
+      const progress = loadProgress();
+      const rows = set.levels.map((cards, n) => {
+        const row = element('div', '', 'level-row');
+        row.dataset.level = n + 1;
+        const byKana = new Map(cards.map(c => [hiraganaOf(c.kana), c]));
+        for (const line of CHARTS[n]) {
+          for (const char of line) {
+            const c = byKana.get(char);
+            if (!c) {
+              row.append(element('span', '', 'tile gap'));
+              continue;
+            }
+            const locked = n + 1 > level;
+            const entry = progress[c.key];
+            const state = locked ? 'locked' : !entry ? 'new' : entry.struggle >= 0.3 ? 'missed' : entry.box >= CONFIRMED_STEP ? 'known' : 'learning';
+            const wide = !locked && [...c.kana].length > 1 ? ' wide' : '';
+            const tile = element('span', locked ? '' : c.kana, `tile ${state}${wide}`);
+            tile.lang = 'ja';
+            tile.setAttribute('role', 'img');
+            tile.ariaLabel = locked ? 'locked' : `${c.romaji}, ${state}`;
+            row.append(tile);
+          }
+        }
+        return row;
+      });
+      $('map').replaceChildren(...rows);
+    }
+    $('map-toggle').onclick = () => {
+      const show = $('map').hidden;
+      $('map').hidden = !show;
+      if (show) return renderMap();
+      startSession();
+    };
     document.onkeydown = e => {
-      if (e.repeat || e.target.closest('button, label, a, select')) return;
+      if (e.repeat || !$('map').hidden || e.target.closest('button, label, a, select')) return;
       if (e.key === ' ') {
         e.preventDefault();
         revealed ? answer(true) : advance(true);
